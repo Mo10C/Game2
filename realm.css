@@ -100,6 +100,27 @@ input[type=text],input[type=number],textarea{border:2px solid #87b9b1;border-rad
 .contract-reward{margin:14px 0}.contract-reward b{font-size:19px}.contract-reward p{margin:3px 0}
 .bx.best .badge{position:static;grid-column:1/-1;justify-self:start}.tn{border-radius:12px}
 .born .reveal,.fin .finmon{border-radius:50%;background:radial-gradient(#e1fff9,#f3fcdf 65%,transparent 66%)}
+.birth-profile{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(16px,4vw,38px);color:#173d48}
+.birth-portrait .reveal{width:min(100%,208px)}
+.birth-portrait .creature image{transform-origin:128px 128px;transform:scale(1.57)}
+.birth-portrait small{display:block;font-weight:800;color:#60777a;letter-spacing:.07em}
+.born .birth-portrait h3{margin:0 0 8px}
+.birth-portrait p{margin:0;padding:10px 13px;border-radius:12px;background:#eef7f4;text-align:left;line-height:1.55;font-size:14px}
+.birth-apt,.birth-stats-label{text-align:left}
+.birth-apt h4,.birth-stats-label{color:#00746a;font-size:18px;margin:0 0 7px;font-weight:900}
+.birth-apt dl,.birth-apt dd{margin:0}
+.birth-apt dl>div{display:flex;align-items:center;justify-content:space-between;gap:4px;border-top:1px solid #d9e9e5;padding:8px 0;font-size:15px;font-weight:800}
+.birth-apt .apt-st{font:800 19px/1.25 "Meiryo",sans-serif;letter-spacing:2px;color:var(--stat);background:none;border:0;padding:0;box-shadow:none}
+.birth-apt .apt-st i{color:#d8e5e1}
+.birth-apt p{font-size:13px;color:#526970;margin:8px 0 0}
+.born .style-notes>b{display:inline-block}
+@media(max-width:570px){
+ .birth-profile{grid-template-columns:1fr;gap:14px}
+ .birth-portrait .reveal{width:150px}
+ .birth-apt dl>div{padding:5px 0}
+ .birth-apt .apt-st{letter-spacing:clamp(1px,1vw,5px)}
+ .birth-portrait p{text-align:center;padding:8px}
+}
 .ar-box{background:#fffbee;padding:clamp(10px,2vw,20px);box-shadow:0 8px 0 #12495480}.ar-head{color:var(--deep)}.ar-title{font-size:21px}
 .ar-tm{background:#ffce4c;color:var(--ink);border:2px solid var(--edge);border-radius:999px;padding:2px 13px;font-weight:900}
 .dist,.win{border:2px solid var(--edge);border-radius:999px;color:var(--ink);background:#fff5bd;box-shadow:0 3px 0 #15525a77}.win{border-radius:16px;background:#ffda62}

@@ -1736,11 +1736,19 @@ function vBirth(){
  <label class="f" for="fw">誕生ワード</label><input id="fw" type="text" maxlength="30" value="${esc(S.form.w)}" autocomplete="off"><p class="hint">好きなことばを入れてね。召喚方法が「ことばで召喚」なら種族も変わります。気に入るまで何回でも生み直せます。</p>
  <div class="row"><button class="btn pri big" type="submit">誕生させる</button></div></form></div>`;
 }
+function birthAptitudes(c){
+ const rows=L.STN.map((name,i)=>{
+  const grade=L.apt(c,i);
+  return `<div style="--stat:${L.STC[i]}"><dt>${name}</dt><dd>${aptStars(grade)}</dd></div>`;
+ }).join('');
+ return `<section class="birth-apt"><h4>成長適性</h4><dl>${rows}</dl><p>★が多い能力ほど伸びやすいよ。</p></section>`;
+}
 function candCard(c){
  const sp=L.SP[c.s],pe=L.PE[c.p];
- return `<div class="card born"><div class="reveal">${monSVG(c)}</div><h3>${esc(sp.n)}が生まれた！</h3>${sp.rare?'<p class="rare">レア！ めったに生まれない伝説の竜</p>':''}<p>${esc(sp.d)}</p>${styleNotes(c.s)}
+ return `<div class="card born"><div class="birth-profile"><div class="birth-portrait"><div class="reveal">${monSVG(c)}</div><small>${catalogNo(c.s).slice(-2)}-00</small><h3>${esc(sp.n)}</h3>${sp.rare?'<p class="rare">レア！ めったに生まれない伝説の竜</p>':''}<p>${L.styles[c.s].blurb}</p></div>${birthAptitudes(c)}</div>
+ <p>${esc(sp.d)}</p><div class="style-notes"><b>${L.styles[c.s].role}</b> <small>初期技「${sp.t[0][0]}」・${L.effects[sp.t[0][6]].join('：')}</small></div>
  <dl class="facts"><div><dt>性格</dt><dd>${pe.n}<small>${pe.d}</small></dd></div><div><dt>性格補正</dt><dd>${natText(c)}<small>↑は×${L.NAT.up}、↓は×${L.NAT.down}で伸びる</small></dd></div><div><dt>成長タイプ</dt><dd>${L.PEAK[L.pkOf(c)]}<small>${['前半によく伸びる','中盤によく伸びる','後半によく伸びる'][L.pkOf(c)]}（ランダムで決まる）</small></dd></div><div><dt>寿命</dt><dd>${c.life}週</dd></div></dl>
- <div class="card" style="margin-top:12px">${statBars(c)}<p class="hint">各能力の横に現在のランクを表示。伸びやすさは★が多いほどよく伸びます（★5が最高）。</p></div>
+ <div class="card" style="margin-top:12px"><h4 class="birth-stats-label">初期能力・ランク</h4>${statBars(c,false)}</div>
  ${L.lunaWord(c.word)&&sp.contract?.goal==='luna'?'<p class="contract-note">月の麒麟と契約！「ハッシュテイル」で何度でもルナリスを召喚できます。</p>':firstAvailable(c.s)?'<p class="contract-note">初回確定召喚です。この子に決めると、次回からランダムで出現します。</p>':''}<label class="f" for="fn">名前をつけてね</label><input id="fn" type="text" maxlength="12" value="${esc(c.n)}" autocomplete="off">
  <div class="row"><button class="btn pri" data-a="decide">この子に決める</button><button class="btn" data-a="reroll">別のことばで生み直す</button></div></div>`;
 }
