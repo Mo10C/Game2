@@ -1543,6 +1543,14 @@ const spriteBounds={
  "rex-22":[512,16,75,480,362]
 };
 const formScale=[0.6,0.8,1];
+// 素材が左向きの形態だけ中央線で反転。対戦右側の反転は外側のSVGで行う。
+const facesLeft=new Set([
+ 'slime-02','wolf-02','wolf-10','wolf-21',
+ 'stone-00','stone-01','stone-10','stone-21','stone-22',
+ 'swift-02','swift-10','swift-11','swift-21',
+ 'cloud-02','cloud-12','fungus-02','fungus-12',
+ 'rabbit-02','rabbit-21','griffin-10','griffin-21'
+]);
 function monSVG(o,grounded=false){
  const ev=o.ev||[],stage=ev.length;
  const key=artworks[o.s]+(stage?'-'+ev.join(''):'');
@@ -1555,7 +1563,8 @@ function monSVG(o,grounded=false){
  const individual=Number.isFinite(o.h)?(o.h/360-.5)*18:0;
  const tint=individual;
  const aura=stage?['#ffac53','#b89bff','#69edc8'][ev[stage-1]]:'transparent';
- return `<svg class="creature stage-${stage}" viewBox="0 0 256 256" role="img" aria-label="${esc(L.formName(o))}" style="--aura:${aura}"><image href="${file}" x="${x}" y="${y}" width="${size}" height="${size}" style="filter:hue-rotate(${tint}deg)"/>${stage===1?'<g class="runes" fill="currentColor"><path d="m38 63 3 8 8 3-8 3-3 8-3-8-8-3 8-3zm170 77 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></g>':''}</svg>`;
+ const flip=facesLeft.has(key)?' transform="translate(256 0) scale(-1 1)"':'';
+ return `<svg class="creature stage-${stage}" viewBox="0 0 256 256" role="img" aria-label="${esc(L.formName(o))}" style="--aura:${aura}"><image href="${file}"${flip} x="${x}" y="${y}" width="${size}" height="${size}" style="filter:hue-rotate(${tint}deg)"/>${stage===1?'<g class="runes" fill="currentColor"><path d="m38 63 3 8 8 3-8 3-3 8-3-8-8-3 8-3zm170 77 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></g>':''}</svg>`;
 }
 function sceneSVG(season){return `<div aria-hidden="true" class="land season-${season}"></div>`;}
 function arenaSVG(){return '<div aria-hidden="true" class="arena-land"></div>';}
