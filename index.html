@@ -880,11 +880,21 @@ function expedition(m,pi,R){
  m.fat=clamp(m.fat+18*P.fat);
  return {gain,learned,hurt};
 }
-function spar(m,won,R){
+// 対戦相手の抽選とは独立。メニューの開き直しや再読込でも同じ週なら同じ報酬。
+function sparRewards(m){
+ const R=rng(hs('spar-reward|'+(m.id||m.word)+'|'+m.week));
+ const pool=m.st.map((v,i)=>i).filter(i=>m.st[i]<999);
+ const rewards=[];
+ while(pool.length&&rewards.length<2){
+  const i=pool.splice(Math.floor(R()*pool.length),1)[0],room=999-m.st[i];
+  rewards.push({i,win:Math.min(8,room),loss:Math.min(2,room)});
+ }
+ return rewards.sort((a,b)=>a.i-b.i);
+}
+function spar(m,won){
  const gain=[0,0,0,0,0,0];
- if(won){m.wins++;for(let k=0;k<2;k++)gain[Math.floor(R()*6)]+=3;}
- else{m.losses++;}
- for(let i=0;i<6;i++){const b=m.st[i];addSt(m,i,gain[i]);gain[i]=m.st[i]-b;}
+ if(won)m.wins++;else m.losses++;
+ for(const r of sparRewards(m)){gain[r.i]=won?r.win:r.loss;addSt(m,r.i,gain[r.i]);}
  m.fat=clamp(m.fat+12*pm(m).fat);
  return {won,gain};
 }
@@ -944,7 +954,7 @@ function act(m,a,arg,R){
  if(a==='train')out.tr=train(m,arg,R);
  else if(a==='rest')out.rs=rest(m);
  else if(a==='exp'){out.ex=expedition(m,arg,R);out.weeks=4;}
- else if(a==='spar')out.sp=spar(m,!!arg,R);
+ else if(a==='spar')out.sp=spar(m,!!arg);
  for(let k=0;k<out.weeks;k++){const u=upkeep(m,R);if(u.hurt)out.hurt=true;if(m.life<=0)break;}
  if(out.ex&&out.ex.hurt){m.inj=2;out.hurt=true;}
  m.ev=m.ev||[];
@@ -1116,7 +1126,7 @@ function ranking(T){
  for(let r=L-(T.third?3:2);r>=0;r--){const best=Math.pow(2,L-r);for(const mt of T.rounds[r]){if(mt.bye||mt.w==null)continue;out.push({p:best>=T.N?'1回戦敗退':'ベスト'+best,id:mt.w===mt.a?mt.b:mt.a});}}
  return out;
 }
-G.LM={BR,EVW,PRE1,PRE2,EVT,techOf,brOf,formName,nextName,apt,brScore,evolve,K,STN,STC,GR,PEAK,RN,SP,PE,TR,PL,FD,EV,clamp,norm,hs,rng,kwh,monthIdx,total,rank,birth,growth,growthTag,pkOf,train,rest,expedition,act,needFood,foodChoices,eat,toEntry,toCode,fromCode,autoTrain,cpu,sparOpp,battle,makeTour,nextMatch,getMatch,matchSeed,applyResult,roundName,ranking};
+G.LM={BR,EVW,PRE1,PRE2,EVT,techOf,brOf,formName,nextName,apt,brScore,evolve,K,STN,STC,GR,PEAK,RN,SP,PE,TR,PL,FD,EV,clamp,norm,hs,rng,kwh,monthIdx,total,rank,birth,growth,growthTag,pkOf,train,rest,expedition,act,needFood,foodChoices,eat,toEntry,toCode,fromCode,autoTrain,cpu,sparOpp,sparRewards,battle,makeTour,nextMatch,getMatch,matchSeed,applyResult,roundName,ranking};
 Object.assign(G.LM,{statRank,statLimits,totalLimits,grades,styles,effects,skillProgress,learnSkills,SIGNATURE_START});
 // トレーニング・修行の予想（成功時の伸び幅）と確率。ボタンを1回押したときの表示用
 function trainOdds(m){const P=pm(m),great=.12+P.great;let fail=.17+P.fail;if(m.fat>50)fail+=(m.fat-50)/140;const rush=m.rushChain?.6:.1;if(m.dream)return {rush,great:1-rush,fail:0};return {rush,great:(1-rush)*Math.min(1,great),fail:(1-rush)*Math.max(0,Math.min(fail,1-great))};}
@@ -1562,9 +1572,9 @@ function monSVG(o,grounded=false){
  const y=grounded?248-(t+h)*scale:128-(t+h/2)*scale;
  const individual=Number.isFinite(o.h)?(o.h/360-.5)*18:0;
  const tint=individual;
- const aura=stage?['#ffac53','#b89bff','#69edc8'][ev[stage-1]]:'transparent';
+
  const flip=facesLeft.has(key)?' transform="translate(256 0) scale(-1 1)"':'';
- return `<svg class="creature stage-${stage}" viewBox="0 0 256 256" role="img" aria-label="${esc(L.formName(o))}" style="--aura:${aura}"><image href="${file}"${flip} x="${x}" y="${y}" width="${size}" height="${size}" style="filter:hue-rotate(${tint}deg)"/>${stage===1?'<g class="runes" fill="currentColor"><path d="m38 63 3 8 8 3-8 3-3 8-3-8-8-3 8-3zm170 77 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></g>':''}</svg>`;
+ return `<svg class="creature stage-${stage}" viewBox="0 0 256 256" role="img" aria-label="${esc(L.formName(o))}"><image href="${file}"${flip} x="${x}" y="${y}" width="${size}" height="${size}" style="filter:hue-rotate(${tint}deg)"/></svg>`;
 }
 function sceneSVG(season){return `<div aria-hidden="true" class="land season-${season}"></div>`;}
 function arenaSVG(){return '<div aria-hidden="true" class="arena-land"></div>';}
@@ -1781,8 +1791,8 @@ function vRanch(){
    </div>
   </div>
   <div class="rs-space"><div class="rs-mon${m.inj?' sick':''}">${monSVG(m,true)}</div></div>
-  <div id="rs-event" class="rs-event" role="region" aria-live="polite" hidden></div>
-  <div class="rs-talk"><p class="bubble" id="rs-bubble">${esc(ranchLine(m))}</p></div>
+  <div class="result-slot"><div id="rs-event" class="rs-event" role="region" aria-live="polite" hidden></div>
+  <div class="rs-talk"><p class="bubble" id="rs-bubble">${esc(ranchLine(m))}</p></div></div>
   ${statStrip(m)}
   <div id="ranch-dock" class="ranch-dock"></div>
  </div>
@@ -1822,7 +1832,9 @@ function restPad(m){
  return dockBar(`<span class="dock-info-line">元気<b>${hp}→${hp2}</b><span>調子<b>${md.n}→${md2.n}</b></span>${m.inj?'<span>ケガも回復</span>':''}</span>`)+`<div class="tpad one"><button class="cmd cmd-rest big-act" data-a="do-rest"><img src="assets/commands/rest.png" alt=""><b>1週お休みする</b></button></div>`;
 }
 function sparPad(m){
- return dockBar(`<span class="dock-info-line${m.inj?' ng':''}">${m.inj?'ケガ中は試合できません':'1週使う・勝つと能力アップ'}</span>`)+`<div class="tpad one"><button class="cmd cmd-spar big-act" data-a="spar" ${m.inj?'disabled':''}><img src="assets/commands/spar.png" alt=""><b>試合開始</b></button></div>`;
+ const items=L.sparRewards(m).map(({i,win,loss})=>`<span style="--stat:${L.STC[i]}">${panelIcon(statArt[i])}<strong>${L.STN[i]}</strong><b>＋${win}</b><small>負け ＋${loss}</small></span>`).join('');
+ const info=m.inj?'ケガ中は試合できません':'1週・今週の勝利報酬';
+ return dockBar(`<span class="dock-info-line">${info}</span>`)+`<div class="spar-offer">${items||'全能力が上限です'}</div><button class="cmd cmd-spar spar-start" data-a="spar" ${m.inj?'disabled':''}><img src="assets/commands/spar.png" alt=""><b>試合開始</b></button>`;
 }
 function dockContent(m){
  if(ranchSection==='train')return trainPad(m);
@@ -1833,7 +1845,17 @@ function dockContent(m){
 }
 /* 能力欄に「伸びる予想」と「伸びた量」を出す */
 function setPreview(arr){document.querySelectorAll('.field-stats .fs-cell').forEach((c,i)=>{c.querySelector('.fs-prev')?.remove();const r=arr&&arr[i];if(!r)return;const s=document.createElement('span');s.className='fs-prev'+(r[1]<0?' neg':'');s.textContent=r[1]<0?`−${-r[1]}〜${-r[0]}`:`+${r[0]}〜${r[1]}`;c.append(s);});}
-function popGains(g){if(!g)return;document.querySelectorAll('.field-stats .fs-cell').forEach((c,i)=>{const v=g[i];if(!v)return;const s=document.createElement('span');s.className='fs-pop'+(v<0?' neg':'');s.textContent=(v>0?'+':'')+v;c.append(s);setTimeout(()=>s.remove(),1900);});}
+function markGains(g){
+ document.querySelectorAll('.field-stats .fs-cell').forEach((cell,i)=>{
+  const delta=g?.[i]||0;
+  cell.classList.toggle('stat-up',delta>0);
+  cell.classList.toggle('stat-down',delta<0);
+ });
+}
+function growthResult(g,caption,kind=''){
+ const tiles=g.map((v,i)=>!v?'':`<div class="delta${v<0?' loss':''}" style="--stat:${L.STC[i]}">${panelIcon(statArt[i])}<span>${L.STN[i]}</span><strong>${v>0?'+':''}${v}</strong></div>`).join('');
+ return `<div class="growth-result ${kind}"><div class="deltas">${tiles||'能力の変化なし'}</div><div class="result-caption">${caption}</div></div><div class="row"><button class="btn pri" data-a="mnext">つぎへ</button></div>`;
+}
 // Sprite indices 0–6 follow FD. Choices use the food ID, never the shuffled slot.
 function popIcon(id){
  const style=typeof id==='number'
@@ -1861,6 +1883,7 @@ function drawRanchDock(focus=false){
  const mode=q?'event':ranchSection==='main'?'main':'sub';
  if(scr)scr.dataset.mode=mode;dock.className='ranch-dock is-'+mode;
  setPreview(null);
+ markGains(q?.out?.tr?.gain||q?.out?.ex?.gain||q?.out?.sp?.gain||q?.e?.gain);
  if(q){
   // イベント：内容は能力欄の上のカード、選択肢は下のボタン欄に出す
   const tmp=document.createElement('div');tmp.innerHTML=mBody(q);
@@ -2064,10 +2087,11 @@ function mBody(q){
   return `<h2>トレーニング</h2><p class="hint">右の★はのびやすさ。${L.growthTag(L.pkOf(m),m.week)}</p><div class="pick"><h4>ふつう</h4>${L.TR.map((t,i)=>t.h?'':it(t,i)).join('')}<h4>ハード（2つ伸びて1つ下がる）</h4>${L.TR.map((t,i)=>t.h?it(t,i):'').join('')}</div><div class="row"><button class="btn" data-a="mclose">やめる</button></div>`;}
  case 'exppick':{const sp=L.SP[m.s];return `<h2>修行に出す（4週）</h2><p class="hint">2つの能力が大きく伸びて、その場所の技を覚えるかも。たまにケガをします。</p><div class="pick">${[1,2,3].map(i=>{const left=sp.t.filter((x,j)=>x[7]===i&&!m.t.includes(j)).length;return `<button data-a="do-exp" data-v="${i}"><b>${L.PL[i].n}</b><small>${L.PL[i].d}が伸びる・${L.BR[i-1].n}タイプ向き</small><em>${left?'技 '+left:'技なし'}</em></button>`;}).join('')}</div><div class="row"><button class="btn" data-a="mclose">やめる</button></div>`;}
  case 'train':{const r=q.out.tr,t=L.TR[q.out.arg],big={rush:r.chain===1?'覚醒ラッシュ突入！':'覚醒ラッシュ '+r.chain+'連！',great:'大成功！',ok:'成功',fail:'失敗',zuru:'サボった！'}[r.res];
-  return `<div class="res res-${r.res}"><p class="kick">${t.n}${r.dream?'・いい夢のおかげ！':''}</p><h2>${big} ${r.mul?`<small>×${r.mul.toFixed(1)}</small>`:''}</h2>${r.ended?'<p class="training-odds">ラッシュ終了</p>':''}${gainList(r.gain)}${r.dc<0?`<p class="training-odds">調子が下がった（${r.cond!=null?L.COND[r.cond].n:moodOf(m).n}）</p>`:''}<div class="row"><button class="btn pri" data-a="mnext">つぎへ</button></div></div>`;}
+  const detail=[t.n,big+(r.mul?' ×'+r.mul.toFixed(1):''),r.dream?'いい夢':'',r.ended?'ラッシュ終了':'',r.dc<0?'調子↓ '+(L.COND[r.cond]?.n||moodOf(m).n):''].filter(Boolean).join('　');
+  return growthResult(r.gain,detail,r.res);}
  case 'rest':return `<h2>休養</h2><p>${q.out.forced?'ケガが治るまで休ませた。':'ゆっくり休んだ。'}元気 +${-q.out.rs.df}${q.out.rs.dc>0?`、調子が上がった（${moodOf(m).n}）`:q.out.rs.dc===0?'、調子は絶好調のまま':''}</p><div class="row"><button class="btn pri" data-a="mnext">つぎへ</button></div>`;
- case 'exp':{const x=q.out.ex,sp=L.SP[m.s];return `<h2>${L.PL[q.out.arg].n}から帰ってきた</h2>${gainList(x.gain)}${x.learned>=0?`<p class="react">技「${esc(sp.t[x.learned][0])}」を覚えた！</p>`:'<p>新しい技は覚えられなかった…</p>'}<div class="row"><button class="btn pri" data-a="mnext">つぎへ</button></div>`;}
- case 'spar':{const x=q.out.sp;return `<h2>練習試合 ${x.won?'勝利！':'負け…'}</h2>${x.won?gainList(x.gain):''}<p>${x.won?'自信がついた！':'くやしい…'}</p><div class="row"><button class="btn pri" data-a="mnext">つぎへ</button></div>`;}
+ case 'exp':{const x=q.out.ex,sp=L.SP[m.s];return growthResult(x.gain,L.PL[q.out.arg].n+'　'+(x.learned>=0?'技「'+esc(sp.t[x.learned][0])+'」を習得！':'新しい技は覚えられなかった'));}
+ case 'spar':{const x=q.out.sp;return growthResult(x.gain,x.won?'練習試合　勝利！':'練習試合　敗北・練習の成果');}
  case 'evo':{const e=q.e,b=L.BR[e.b],bef=Object.assign({},m,{ev:m.ev.slice(0,e.stage)}),aft=Object.assign({},m,{ev:m.ev.slice(0,e.stage+1)});
   return `<p class="kick">第${e.stage+1}進化</p><h2>進化した！</h2><div class="evo"><div class="from">${monSVG(bef)}<small>${esc(e.from)}</small></div><span class="arw">→</span><div class="to">${monSVG(aft)}<small>${esc(e.to)}</small></div></div><p class="react"><span style="color:${b.c}">${b.n}タイプ</span>に進化！ ${b.d}をたくさん伸ばしたから。</p>${gainList(e.gain)}<p>${b.d}がこれから伸びやすくなった。技「${esc(L.EVT[e.tech-6][0])}」を覚えた！</p><div class="row"><button class="btn pri" data-a="mnext">つぎへ</button></div>`;}
  case 'tree':{const ev=m.ev||[],base={s:m.s,h:m.h,e:m.e,ev:[]};const nd=(o,on,cls,col)=>`<div class="tn ${cls} ${on?'on':'off'}${knownForm(o.s,o.ev)?'':' silhouette'}"${col?` style="border-color:${col}"`:''}>${monSVG(o)}<small>${esc(L.formName(o))}</small></div>`;
@@ -2118,15 +2142,7 @@ function doAct(a,arg){
  if(out.done)q.push({k:'done',early:m.life<=0});
  else if(L.needFood(m))q.push({k:'food',opts:L.foodChoices(Math.random)});
  S.queue.shift();S.queue.push(...q);render();
- popGains(out.tr?.gain||out.ex?.gain||out.sp?.gain);
- if(out.tr&&['great','rush'].includes(out.tr.res)){
-  const field=$('.rs-fx');
-  if(field){
-   const fx=document.createElement('div');fx.className='growth-burst '+out.tr.res;
-   fx.innerHTML='<i aria-hidden="true">✦　✧　✦</i><b>'+(out.tr.res==='great'?'大成功！':out.tr.chain===1?'覚醒ラッシュ！':out.tr.chain+'連！')+'</b>';
-   field.append(fx);setTimeout(()=>fx.remove(),1800);
-  }
- }
+
 }
 function skillMessage(m,ids){
  return {k:'msg',t:'固有技を習得！',msg:ids.map(id=>{const move=L.techOf(m.s,id);return '「'+move[0]+'」 '+moveInfo(move);}).join(' ／ ')};

@@ -70,7 +70,7 @@ input[type=text],input[type=number],textarea{border:2px solid #87b9b1;border-rad
 .land.season-1{filter:saturate(1.12)}.land.season-2{filter:sepia(.20) saturate(1.18)}.land.season-3{filter:saturate(.72) brightness(1.07)}
 .arena-land{background-image:url("assets/arena-pop.jpg");background-position:center 65%}
 .mwrap{width:min(56%,275px);bottom:2%}.mwrap svg,.fin .finmon svg{animation-duration:3.4s}
-.creature{display:block}.creature.stage-1,.creature.stage-2{filter:drop-shadow(0 0 2px var(--aura))}.runes{color:var(--aura)}
+.creature{display:block}
 .tag,.badge{border:2px solid var(--edge);border-radius:12px}.tag{background:#fffcdf;box-shadow:0 2px 0 #12626b55}
 .mt{border:2px solid #91bfb5;background:white;border-radius:13px;padding:8px 10px}.mt b{color:var(--deep);font-size:22px;font-variant-numeric:tabular-nums}.mt i{height:7px}
 .ranch-controls{padding:clamp(10px,1.5vw,18px);border:2px solid #1d7583;border-radius:24px;background:repeating-linear-gradient(125deg,#ffffff70 0 6px,transparent 6px 18px),linear-gradient(155deg,#d6faf5,#edf6ff 66%,#fee5ee);box-shadow:0 4px 0 #9ecdc6}
@@ -226,7 +226,7 @@ input[type=text],input[type=number],textarea{border:2px solid #87b9b1;border-rad
 .rs-bg{position:absolute;inset:0;z-index:0}.rs-bg .land{background-position:center 62%}
 .rs-mon{position:absolute;z-index:1;left:50%;top:clamp(84px,12dvh,130px);height:min(58dvh,560px);aspect-ratio:1;transform:translateX(-50%);pointer-events:none}
 .rs-mon svg{width:100%;height:100%;display:block;animation:bob 2.2s ease-in-out infinite}.rs-mon.sick svg{animation:none;filter:saturate(.45)}
-.rs-fx{position:absolute;inset:0;z-index:3;pointer-events:none}.rs-fx .growth-burst{bottom:auto;top:38%}
+.rs-fx{position:absolute;inset:0;z-index:3;pointer-events:none}
 .rs-hud{position:relative;z-index:2;display:flex;flex-direction:column;height:100%;max-width:720px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
 /* 上：残り週・目標・体力 */
 .rs-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start}
@@ -311,9 +311,6 @@ input[type=text],input[type=number],textarea{border:2px solid #87b9b1;border-rad
 /* 能力欄の「伸びる予想」と「伸びた量」 */
 .fs-prev{position:absolute;z-index:2;left:50%;bottom:100%;transform:translate(-50%,-4px);padding:1px 7px;border-radius:999px;background:#ff7a12;color:#fff;font:900 11px/1.5 var(--display);white-space:nowrap;box-shadow:0 2px 4px #0003}
 .fs-prev.neg{background:#5b6d70}
-.fs-pop{position:absolute;z-index:3;left:50%;bottom:55%;font:900 19px var(--display);color:#ff7a12;-webkit-text-stroke:3px #fff;paint-order:stroke fill;pointer-events:none;white-space:nowrap;animation:fs-pop 1.8s ease-out forwards}
-.fs-pop.neg{color:#5b6d70}
-@keyframes fs-pop{0%{opacity:0;transform:translate(-50%,8px) scale(.6)}15%{opacity:1;transform:translate(-50%,0) scale(1.15)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-26px)}}
 .cmd{--c1:#9be466;--c2:#47b236;--rim:#2d7f22;position:relative;min-width:0;display:flex;align-items:center;justify-content:center;min-height:60px;padding:6px 10px 6px 42px;border:3px solid #fff;border-radius:999px;background:linear-gradient(var(--c1),var(--c2));box-shadow:0 4px 0 var(--rim),0 8px 14px #0003;cursor:pointer;font-family:inherit}
 .cmd::after{content:"";position:absolute;left:14%;right:14%;top:3px;height:38%;border-radius:999px;background:linear-gradient(#ffffffa8,#fff0);pointer-events:none}
 .cmd img{position:absolute;left:-6px;top:50%;width:56px;height:56px;object-fit:contain;transform:translateY(-58%) rotate(-6deg);filter:drop-shadow(0 2px 2px #0004);transition:transform .15s}
@@ -324,7 +321,6 @@ input[type=text],input[type=number],textarea{border:2px solid #87b9b1;border-rad
 .cmd-spar{--c1:#ffa07a;--c2:#f25a3d;--rim:#b13a22}.cmd-status{--c1:#ffb0d2;--c2:#ec5e98;--rim:#b23a6c}
 .rest-now{display:block;margin-top:3px;font-size:12px;font-weight:800;color:var(--sub)}
 /* 覚醒ラッシュ中：画面のふちとモンスターの後ろに虹 */
-.ranch-screen.rushing .rs-mon::before{content:"";position:absolute;inset:14%;z-index:-1;border-radius:50%;background:conic-gradient(#ff6fa8,#ffc24a,#f4ff7a,#5cf0c0,#5fc6ff,#a98bff,#ff6fa8);filter:blur(26px);opacity:.85;animation:rush-spin 3s linear infinite}
 .ranch-screen.rushing .rs-fx::before{content:"";position:absolute;inset:0;border:12px solid transparent;border-image:linear-gradient(110deg,#ff6fa8,#ffc24a,#f4ff7a,#5cf0c0,#5fc6ff,#a98bff,#ff6fa8) 1;filter:blur(8px);animation:rush-hue 2.4s linear infinite}
 @keyframes rush-spin{to{transform:rotate(360deg)}}
 @keyframes rush-hue{to{filter:blur(8px) hue-rotate(360deg)}}
@@ -351,13 +347,10 @@ input[type=text],input[type=number],textarea{border:2px solid #87b9b1;border-rad
 .grade-guide,.training-odds{font-size:12px;color:#355b60}
 .grade-guide{margin:8px 0 0}.grade-guide summary{cursor:pointer;font-weight:800}.grade-guide table{width:100%;border-collapse:collapse;text-align:center}.grade-guide th,.grade-guide td{padding:3px;border-bottom:1px solid #dceae2}
 .training-odds{margin:1px 1px 7px;font-weight:bold}
-.rush-tag,.growth-burst.rush{background:linear-gradient(110deg,#ff9cbb,#ffdb94,#edffae,#8df5cd,#9ddfff,#cab0ff,#ffacda)}
+.rush-tag{background:linear-gradient(110deg,#ff9cbb,#ffdb94,#edffae,#8df5cd,#9ddfff,#cab0ff,#ffacda)}
 .rush-tag b,.rush-tag span{display:block;line-height:1.35}.rush-tag span{font-size:12px;font-weight:800}
-.growth-burst{position:absolute;z-index:3;left:50%;bottom:11%;display:grid;place-items:center;pointer-events:none;border:3px solid white;border-radius:32px 7px;padding:5px 22px;box-shadow:0 4px 0 #805a5c8f;line-height:1.15;color:#473044;animation:growth-banner 1.8s both}
-.growth-burst.great{background:linear-gradient(125deg,#fff3c4,#ffb845,#ffef99)}.growth-burst i{font-size:15px;letter-spacing:.3em}.growth-burst b{font-size:clamp(20px,4vw,38px);white-space:nowrap}
 .res-rush h2{color:#77328a}.res h2 small{font-size:.6em}
 @keyframes growth-banner{0%{transform:translate(-50%,12px) scale(.65);opacity:0}16%{transform:translate(-50%,0) scale(1.08);opacity:1}27%,83%{transform:translate(-50%,0) scale(1);opacity:1}100%{transform:translate(-50%,-8px);opacity:0}}
-@media(prefers-reduced-motion:reduce){.growth-burst{animation:none;transform:translateX(-50%)}}
 /* ===== ステータス（別ページ・一覧） ===== */
 .status-page{min-height:100dvh;padding:0 0 30px;background:repeating-linear-gradient(135deg,#e3f7ec 0 22px,#d6f2e3 22px 44px)}
 .sp-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px max(14px,calc((100% - 1180px)/2));background:linear-gradient(#11807f,#0b6a6a);color:#fff;box-shadow:0 3px 10px #0003}
@@ -570,7 +563,7 @@ input[type=text],input[type=number],textarea{border:2px solid #87b9b1;border-rad
 
 /* 図鑑と進化系統図の解放状態 */
 .catalog-art.silhouette svg,.tn.silhouette svg{filter:brightness(0);opacity:.8}
-.tn.silhouette .runes{display:none}
+
 .tn.off:not(.silhouette) svg{filter:none;opacity:1}
 .field-book{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px auto}
 .field-book .plate{height:clamp(82px,14vh,126px)}
@@ -620,7 +613,44 @@ input.locked{background:#eef5f7;color:#3e5b6e;cursor:default}
 .gate-page .gate-load i{display:block;margin:0;border:3px solid #cfe6f2;border-top-color:#2c8fc9;width:18px;height:18px}
 @media(max-width:760px){.acc-av i.cst{width:10px;height:10px}}
 
-/* 育成中はメニューと吹き出しの間に足元を固定。イベント表示中も背景の相棒を残す。 */
-.ranch-screen:not([data-mode=event]) .rs-space{position:relative;container-type:size}
-.ranch-screen:not([data-mode=event]) .rs-mon{top:auto;bottom:0;height:min(100cqh,96cqw,560px)}
-.ranch-screen[data-mode=event] .rs-mon{z-index:-1;max-height:94vw}
+
+/* 結果と会話を同じ領域に重ね、内容の高さからキャラを独立させる */
+.rs-side{height:44px;flex:none;position:relative;z-index:2;pointer-events:none}
+.rs-side button{pointer-events:auto}
+.rs-space{position:relative;container-type:size}
+.rs-space .rs-mon{top:auto;bottom:0;height:min(100cqh,96cqw,560px)}
+.result-slot{position:relative;flex:none;height:88px;display:grid;align-items:center;z-index:2}
+.result-slot .rs-talk{margin:0 0 13px}
+.result-slot .rs-event{position:absolute;bottom:0;left:50%;transform:translateX(-50%);max-height:max(165px,calc(100dvh - 390px));margin:0 0 10px}
+.rs-event:has(.growth-result){padding:5px 7px;border-width:2px;width:min(100%,490px)}
+.deltas{display:flex;justify-content:center;gap:5px}
+.delta{display:grid;grid-template-columns:auto 1fr;grid-template-rows:17px 30px;align-items:center;column-gap:6px;min-width:0;flex:1;max-width:190px;border-radius:11px;padding:0 8px;background:linear-gradient(105deg,color-mix(in srgb,var(--stat) 16%,white),white);border:1px solid color-mix(in srgb,var(--stat) 46%,white);text-align:left}
+.delta img{grid-row:1/3;width:39px;height:39px;object-fit:contain}
+.delta span{font-size:13px;font-weight:900;color:#154357;white-space:nowrap}
+.delta strong{font:1000 29px/1 var(--display);color:color-mix(in srgb,var(--stat) 72%,#102337);letter-spacing:-.02em}
+.delta.loss{--stat:#6d7585!important}.delta.loss strong{color:#586375}
+.result-caption{margin-top:3px;color:#46616b;font-size:12px;font-weight:800;line-height:1.35}
+.growth-result.rush .result-caption{background:linear-gradient(95deg,#ffd5ec,#fff5bd,#bbffe1,#cdeaff,#eed5ff);border-radius:8px;color:#46335d}
+.growth-result.great .result-caption{color:#835113;background:#fff0bc;border-radius:8px}
+.fs-cell.stat-up,.fs-cell.stat-down{box-shadow:0 0 0 2px white,0 0 0 4px var(--accent),0 4px 10px #0003;z-index:1}
+.fs-cell.stat-down{--accent:#697786!important}
+.fs-cell.stat-up .fs-body{background:#fff8cf;border-radius:0 0 9px 9px}
+.spar-offer{display:flex;gap:6px;align-items:center;justify-content:center;flex:1}
+.spar-offer>span{display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:5px;flex:1;max-width:215px;background:white;border-radius:12px;border:2px solid var(--stat);padding:3px 7px;font-size:13px;font-weight:900}
+.spar-offer img{grid-row:1/3;width:32px;height:32px}
+.spar-offer b{font:900 21px/1 var(--display);color:#00786c}
+.spar-offer small{grid-column:2/4;color:#566375;font-size:11px;line-height:1.1}
+.ranch-dock .cmd.spar-start{align-self:center;min-height:0;height:44px;flex:none;margin:0 0 5px;width:min(80%,300px);padding:0;gap:8px}
+.ranch-dock .spar-start img{position:static;width:37px;height:37px;transform:none}
+@media(max-width:480px){
+ .delta{column-gap:3px;padding:0 4px;grid-template-rows:17px 26px}
+ .delta img{width:28px;height:28px}.delta span{font-size:11px}.delta strong{font-size:24px}
+ .deltas:has(> :nth-child(3)) .delta{padding:0 2px;column-gap:1px}
+ .deltas:has(> :nth-child(3)) img{width:22px;height:22px}
+ .spar-offer>span{font-size:12px;column-gap:3px;padding:2px 4px}
+ .spar-offer img{width:25px;height:25px}.spar-offer b{font-size:18px}
+ .result-caption{font-size:11px}.rs-side{height:39px}
+}
+@media(max-width:350px){.deltas:has(> :nth-child(3)) .delta{grid-template-columns:1fr;text-align:center}.deltas:has(> :nth-child(3)) img{display:none}}
+@media(prefers-reduced-motion:no-preference){.delta strong{animation:gain-in .35s ease-out;transform-origin:left center}@keyframes gain-in{from{opacity:.3;transform:scale(.78)}65%{transform:scale(1.09)}to{transform:scale(1)}}}
+
