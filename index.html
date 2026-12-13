@@ -1156,13 +1156,13 @@ const bareJs=()=>{const at=S.savedAt;delete S.savedAt;const js=JSON.stringify(S)
 function save(){
  if(!ACC||!S||S.view==='gate')return;
  const js=bareJs();if(js===lastJs)return;
- lastJs=js;S.savedAt=Date.now();
+ lastJs=js;S.savedAt=Math.max(Date.now(),(Number(S.savedAt)||0)+1,CLOUD.base+1);
  try{localStorage.setItem(saveKey(),JSON.stringify(S));}catch(e){}
  cloudQueue();
 }
 function readSave(k){try{const s=JSON.parse(localStorage.getItem(k)||'null');if(s&&s.host&&s.form)return s;}catch(e){}return null;}
 function load(){return readSave(saveKey());}
-// クラウド：変わったら最短3秒後、そのあとは30秒に1回まで。画面を閉じる・切りかえるときはすぐ保存
+// クラウド：変更後1秒、連続操作中は5秒間隔。画面を閉じる・切りかえるときはすぐ保存
 const CLOUD={st:'off',db:null,tm:0,dirty:false,last:0,base:0,busy:false,chk:0};
 function loadJs(src){return new Promise((ok,ng)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ng(new Error('読みこめません：'+src));document.head.appendChild(s);});}
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,ng)=>setTimeout(()=>ng(new Error('timeout')),ms))]);
@@ -1177,43 +1177,105 @@ async function cloudDb(){
  return CLOUD.db=app.firestore();
 }
 const cloudRef=()=>CLOUD.db.collection(CLOUD_COL).doc('u_'+ACC.id);
-async function cloudGet(){await timeout(cloudDb(),10000);const snap=await timeout(cloudRef().get(),10000);return snap.exists?(snap.data()||{}):null;}
+async function cloudGet(){await timeout(cloudDb(),10000);const snap=await timeout(cloudRef().get({source:'server'}),10000);return readRemote(snap);}
 function parseCloud(d){try{const s=JSON.parse(d&&d.state||'null');if(s&&s.host&&s.form){s.savedAt=Number(d.savedAt)||s.savedAt||0;return s;}}catch(e){}return null;}
-function cloudLabel(){return {ok:'クラウドに保存ずみ',wait:'クラウドに保存待ち',saving:'クラウドに保存中…',ng:'クラウドに保存できていません（自動でやり直します）',off:'この端末だけに保存（テスト用）',load:'読みこみ中…'}[CLOUD.st]||'';}
-function setCloud(st){CLOUD.st=st;document.querySelectorAll('.cst').forEach(el=>{el.className='cst cst-'+st;el.title=cloudLabel();});document.querySelectorAll('.cst-txt').forEach(el=>el.textContent=cloudLabel());}
+function cloudLabel(){
+ const t=CLOUD.base?new Date(CLOUD.base).toLocaleString('ja-JP',{hour12:false}):'';
+ return {ok:t?'クラウドに保存済み　'+t:'クラウドに接続済み（まだ保存はありません）',wait:'クラウドに保存待ち',saving:'クラウドに保存中…',ng:CLOUD.error||'クラウドに接続できません。再試行します',off:'この端末だけに保存（テスト用）',load:'読みこみ中…'}[CLOUD.st]||'';
+}
+function setCloud(st){
+ CLOUD.st=st;
+ document.querySelectorAll('.cst').forEach(el=>{el.className='cst cst-'+st;el.title=cloudLabel();});
+ document.querySelectorAll('.cst-txt').forEach(el=>el.textContent=cloudLabel());
+ document.querySelectorAll('[data-a="acctSave"]').forEach(b=>{b.disabled=st==='saving';b.textContent=b.disabled?'保存中…':'今すぐ保存';});
+}
+function cloudFailure(e){
+ const code=String(e?.code||e?.message||'').split('/').pop();
+ CLOUD.error=({'permission-denied':'保存先へのアクセスが拒否されました。管理者にお知らせください。',unauthenticated:'認証できません。ログインを確認してください。',invalid:'クラウドのデータを読み取れないため上書きを止めました。',timeout:'通信がタイムアウトしました。自動で再試行します。','resource-exhausted':'保存先の利用上限に達しました。時間をおいて再試行します。',oversize:'保存データのサイズが上限を超えています。',busy:'別の端末の更新があります。試合や大会の終了後に再確認します。'})[code]||'クラウドに接続できません。自動で再試行します。';
+ setCloud('ng');
+}
+function scheduleCloud(ms){
+ if(CLOUD.tm||!cloudOn())return;
+ CLOUD.tm=setTimeout(()=>{CLOUD.tm=0;cloudPush();},ms);
+}
 function cloudQueue(){
- if(!cloudOn()||!CLOUD.db&&CLOUD.st==='load')return;
- CLOUD.dirty=true;if(!CLOUD.busy)setCloud('wait');
- if(CLOUD.tm)return;
- CLOUD.tm=setTimeout(()=>{CLOUD.tm=0;cloudPush();},Math.max(3000,30000-(Date.now()-CLOUD.last)));
+ if(!cloudOn())return;
+ CLOUD.dirty=true;
+ if(!CLOUD.busy){setCloud('wait');scheduleCloud(Math.max(1000,5000-(Date.now()-CLOUD.last)));}
 }
-// 大会やバトルの最中は、別の端末のデータに切りかえない
 const busyPlay=()=>!!(BT||NET.peer||W.want);
-async function cloudPush(){
- if(!cloudOn()||!CLOUD.dirty||CLOUD.busy)return;
- clearTimeout(CLOUD.tm);CLOUD.tm=0;CLOUD.busy=true;CLOUD.dirty=false;CLOUD.last=Date.now();setCloud('saving');
- try{
-  const d=await cloudGet();
-  // 別の端末があとから保存していたら、そちらを読みこむ（古い端末で上書きしない）
-  if(d&&(Number(d.savedAt)||0)>CLOUD.base&&!busyPlay()){CLOUD.busy=false;adoptRemote(d);return;}
-  const at=S.savedAt||Date.now();
-  await timeout(cloudRef().set({v:1,state:JSON.stringify(S),savedAt:at,name:ACC.name,avatar:ACC.avatar,updatedAt:Date.now()}),15000);
-  CLOUD.base=Math.max(CLOUD.base,at);setCloud(CLOUD.dirty?'wait':'ok');
- }catch(e){console.warn('cloud save',e);CLOUD.dirty=true;setCloud('ng');}
- CLOUD.busy=false;
- if(CLOUD.dirty&&!CLOUD.tm)CLOUD.tm=setTimeout(()=>{CLOUD.tm=0;cloudPush();},CLOUD.st==='ng'?30000:3000);
+function readRemote(snap){
+ if(!snap.exists)return null;
+ const d=snap.data();
+ if(!parseCloud(d))throw new Error('invalid');
+ return d;
 }
+// 同じ保存処理を共有し、読取から書込までの間に別端末の更新があれば再判定する。
+function cloudPush(){
+ if(!cloudOn())return Promise.resolve(false);
+ if(CLOUD.busy)return CLOUD.busy;
+ if(!CLOUD.dirty)return Promise.resolve(CLOUD.st==='ok');
+ clearTimeout(CLOUD.tm);CLOUD.tm=0;CLOUD.last=Date.now();setCloud('saving');
+ CLOUD.busy=syncCloud().finally(()=>{
+  CLOUD.busy=null;
+  if(CLOUD.dirty)scheduleCloud(CLOUD.st==='ng'?30000:1000);
+ });
+ return CLOUD.busy;
+}
+async function syncCloud(){
+ CLOUD.dirty=false;
+ try{
+  const db=await timeout(cloudDb(),10000),ref=cloudRef();
+  const at=S.savedAt||0;
+  const state=JSON.stringify({...S,queue:S.queue.filter(q=>q.k!=='acct')});
+  if(new TextEncoder().encode(state).length>1040000)throw new Error('oversize');
+  const start=Date.now();
+  const newer=await timeout(db.runTransaction(async tx=>{
+   const d=readRemote(await tx.get(ref));
+   if(d&&Number(d.savedAt)>CLOUD.base&&(Number(d.savedAt)>at||!CLOUD.loaded))return d;
+   if(Date.now()-start>=15000)throw new Error('timeout');
+   if(at&&(!d||Number(d.savedAt)!==at))tx.set(ref,{v:1,state,savedAt:at,name:ACC.name,avatar:ACC.avatar,updatedAt:Date.now()});
+   return null;
+  }),15000);
+  if(newer){
+   if(busyPlay()||CLOUD.dirty)throw new Error('busy');
+   adoptRemote(newer);return false;
+  }
+  CLOUD.loaded=true;
+  CLOUD.base=at;setCloud(CLOUD.dirty?'wait':'ok');
+  return !CLOUD.dirty;
+ }catch(e){console.warn('cloud save',e);CLOUD.dirty=true;cloudFailure(e);return false;}
+}
+async function saveNow(){
+ if(!cloudOn())return;
+ if(!S.savedAt&&CLOUD.loaded){
+  S.savedAt=Date.now();
+  try{localStorage.setItem(saveKey(),JSON.stringify(S));}catch(e){}
+ }
+ if(!CLOUD.busy)CLOUD.dirty=true;
+ let ok=await cloudPush();
+ if(CLOUD.dirty&&CLOUD.st==='wait')ok=await cloudPush();
+ if(ok)toast(CLOUD.base?'クラウドに保存しました':'クラウドに接続しました。育成を始めると自動で保存されます');
+ else if(CLOUD.st!=='ok')toast(cloudLabel());
+}
+
+
 function adoptRemote(d){
  const s=parseCloud(d);if(!s)return;
- S=s;CLOUD.base=s.savedAt||0;CLOUD.dirty=false;clearTimeout(CLOUD.tm);CLOUD.tm=0;
+ if(S.savedAt>CLOUD.base){
+  try{localStorage.setItem(saveKey()+':before-sync',JSON.stringify(S));}
+  catch(e){throw new Error('backup');}
+ }
+ S=s;CLOUD.loaded=true;CLOUD.base=s.savedAt||0;CLOUD.dirty=false;clearTimeout(CLOUD.tm);CLOUD.tm=0;
  try{localStorage.setItem(saveKey(),JSON.stringify(S));}catch(e){}
  normalize();ranchSection='main';ranchTab=0;ranchPick=null;render();setCloud('ok');
  toast('別の端末で遊んだデータを読みこみました');
 }
 async function cloudCheck(){
+ if(CLOUD.dirty){cloudPush();return;}
  if(!cloudOn()||!CLOUD.db||CLOUD.busy||busyPlay()||Date.now()-CLOUD.chk<15000)return;
  CLOUD.chk=Date.now();
- try{const d=await cloudGet();if(d&&(Number(d.savedAt)||0)>CLOUD.base&&!CLOUD.busy&&!busyPlay())adoptRemote(d);}catch(e){}
+ try{const d=await cloudGet();if(d&&(Number(d.savedAt)||0)>CLOUD.base&&!CLOUD.busy&&!CLOUD.dirty&&!busyPlay())adoptRemote(d);}catch(e){}
 }
 function avIn(src,name){return `<span class="acc-ini">${esc(String(name||'?').slice(0,1))}</span>${src?`<img alt="" src="${esc(src)}" referrerpolicy="no-referrer" onerror="this.remove()">`:''}`;}
 const avTag=e=>e&&e.av?`<img class="ent-av" alt="" src="${esc(e.av)}" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">`:'';
@@ -1435,7 +1497,7 @@ function vRanch(){
   <header class="rs-top">
    <div class="turn"><small>${monthLabel(m.week)}</small><div class="turn-num" title="寿命"><span>寿命あと</span><b>${Math.max(0,m.life)}</b><span>週</span></div></div>
    <div class="goal">
-    <div class="goal-line"><span class="goal-tag">目標</span><span class="goal-text">${g.t}まで あと<b>${g.left}</b>週</span><button data-a="open-status">詳細</button></div>
+    <div class="goal-line"><span class="goal-tag">目標</span><span class="goal-text">${g.t}まで あと<b>${g.left}</b>週</span></div>
     <div class="hp-line"><span class="hp-lab">元気</span><span class="hp-bar" role="meter" aria-label="元気" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${hp}"><i style="width:${100-hp}%"></i></span><span class="hp-val">${hp}</span><span class="mood" style="--mc:${md.c}" title="調子：トレーニングと修行の伸びる量 ×${md.mul}。失敗すると下がり、お休みで上がる">${md.a}${md.n}</span></div>
    </div>
   </header>
@@ -1445,7 +1507,6 @@ function vRanch(){
    </div>
    <div class="rs-chips right">
     <button id="ranch-home" class="chip home-chip" data-a="home">タイトルへ</button>
-    <button id="ranch-book" class="chip home-chip" data-a="book"><img src="assets/panels/journal.png" alt="">図鑑</button>
     ${m.rushChain?`<div class="rush-tag"><b>覚醒ラッシュ</b><span>${m.rushChain}連　×1.8</span></div>`:''}
     ${m.inj?'<b class="chip alert-chip">ケガ中・お休みで回復</b>':m.fat>=70?'<b class="chip alert-chip">元気が少ない</b>':''}
     ${m.life<=4?'<b class="chip alert-chip">寿命あとわずか</b>':''}
@@ -1453,7 +1514,7 @@ function vRanch(){
   </div>
   <div class="rs-space"></div>
   <div id="rs-event" class="rs-event" role="region" aria-live="polite" hidden></div>
-  <div class="rs-talk"><p class="bubble" id="rs-bubble">${esc(ranchLine(m))}</p><button class="detail-btn" data-a="open-status">ステー<br>タス</button></div>
+  <div class="rs-talk"><p class="bubble" id="rs-bubble">${esc(ranchLine(m))}</p></div>
   ${statStrip(m)}
   <div id="ranch-dock" class="ranch-dock"></div>
  </div>
@@ -1528,7 +1589,7 @@ function actionArt(b){
 function drawRanchDock(focus=false){
  const dock=$('#ranch-dock');if(!dock)return;
  const q=S.queue[0],scr=dock.closest('.ranch-screen'),card=$('#rs-event'),bubble=$('#rs-bubble');
- $('#ranch-home').disabled=Boolean(q);$('#ranch-book').hidden=Boolean(q);
+ $('#ranch-home').disabled=Boolean(q);
  const mode=q?'event':ranchSection==='main'?'main':'sub';
  if(scr)scr.dataset.mode=mode;dock.className='ranch-dock is-'+mode;
  setPreview(null);
@@ -1747,7 +1808,7 @@ function mBody(q){
  case 'food':return `<p class="kick">${monthLabel(m.week).split(' ')[0]}のエサ</p><h2>今月のエサをえらぶ</h2><div class="pick">${q.opts.map(i=>`<button data-a="eat" data-v="${i}"><b>${L.FD[i].n}</b><small>${L.FD[i].d}</small></button>`).join('')}</div>`;
  case 'msg':return `<h2>${esc(q.t)}</h2><p class="react">${esc(q.msg)}</p><div class="row"><button class="btn pri" data-a="mnext">つぎへ</button></div>`;
  case 'done':return `<h2>育成完了！</h2><p>${esc(m.n)}は寿命をまっとうしました。第${m.week-1}週まで育てたよ。大会用のコードを作ろう！</p><div class="row"><button class="btn pri big" data-a="finish">大会用のコードを作る</button></div>`;
- case 'acct':return `<h2>アカウント</h2><div class="acc-card"><span class="acc-av big">${avIn(ACC.avatar,ACC.name)}</span><div><b>${esc(ACC.name)}</b><small>${ACC.test?'ローカル確認用のテストアカウント':'クラウドハッシュテイル校でログイン中'}</small></div></div><p class="acc-cloud"><i class="cst cst-${CLOUD.st}"></i><span class="cst-txt">${esc(cloudLabel())}</span></p><p class="hint">${ACC.test?'テスト用なので、データはこの端末だけに保存されます。':'育てたモンスターはアカウントに保存されます。PCとスマホなど、ほかの端末でもハッシュテイル校にログインすれば続きから遊べます。2つの端末で同時に遊ぶと、あとから保存したほうが残ります。'}</p><div class="row">${ACC.test?'':'<button class="btn" data-a="acctSave">今すぐ保存</button>'}<a class="btn" href="${SCHOOL}home.html" target="_blank" rel="noopener">ハッシュテイル校を開く</a><button class="btn pri" data-a="mclose">とじる</button></div>`;
+ case 'acct':return `<h2>アカウント</h2><div class="acc-card"><span class="acc-av big">${avIn(ACC.avatar,ACC.name)}</span><div><b>${esc(ACC.name)}</b><small>${ACC.test?'ローカル確認用のテストアカウント':'クラウドハッシュテイル校でログイン中'}</small></div></div><p class="acc-cloud"><i class="cst cst-${CLOUD.st}"></i><span class="cst-txt">${esc(cloudLabel())}</span></p><p class="hint">${ACC.test?'テスト用なので、データはこの端末だけに保存されます。':'育成データは自動保存されます。端末を切り替える前に「クラウドに保存済み」と時刻を確認してください。複数端末での同時プレイは避けてください。'}</p><div class="row">${ACC.test?'':'<button class="btn" data-a="acctSave">今すぐ保存</button>'}<a class="btn" href="${SCHOOL}home.html" target="_blank" rel="noopener">ハッシュテイル校を開く</a><button class="btn pri" data-a="mclose">とじる</button></div>`;
  case 'book':return `<h2>モンスター図鑑</h2><p class="hint">解放済み ${catalogOrder.filter(id=>knownForm(id)).length} / ${catalogOrder.length}種</p><div class="field-book">${catalogOrder.map(rosterCard).join('')}</div><div class="row"><button class="btn pri" data-a="mclose">育成に戻る</button></div>`;
  case 'species':{const sp=L.SP[q.id];return `<div class="specimen" style="--tone:${palette[q.id]}">${catalogArt(q.id)}</div><p class="kick">${families[q.id]}</p><h2>${sp.n}</h2><p>${sp.d}</p>${!knownForm(q.id)&&!sp.contract?'<p class="contract-note">この種族の育成を始めると、姿が解放されます。</p>':''}${styleNotes(q.id)}${sp.contract?`<p class="contract-note">初期能力 ×${sp.contract.mult.toFixed(1)}<br>${sp.contract.rule}<br><b>${contractStatus(sp)}</b></p>`:sp.rare?'<p class="contract-note">ことば召喚で約2.9％の確率で出現</p>':''}<div class="row"><button class="btn" data-a="mclose">図鑑に戻る</button></div>`;}
  case 'confirm':return `<h2>${esc(q.t)}</h2><p>${esc(q.msg)}</p><div class="row"><button class="btn pri" data-a="cyes" data-v="${q.yes}">${esc(q.yl)}</button><button class="btn" data-a="mclose">やめる</button></div>`;
@@ -2123,8 +2184,8 @@ const A={
  addmine:()=>{const H=S.host,m=boxM($('#hbox')?.value);if(!m)return;const o=L.fromCode(L.toCode(m));if(H.entries.some(e=>e.i===o.i||e.code===o.code)){S.hmsg=o.n+'はもう登録されています';render();return;}H.entries.push(o);H.tour=null;S.hmsg=o.n+'を登録しました';render();},
  boxcode:b=>{S.sel=b.dataset.v;go('finish');},
  boxdel:b=>{const m=boxM(b.dataset.v);if(m)ask('削除する？',`${m.n}（${L.formName(m)}）を保存リストから消します。もとに戻せません。`,'bdel:'+b.dataset.v,'削除する');},
- acct:()=>{if(!ACC)return;S.queue.unshift({k:'acct'});renderModal();},
- acctSave:()=>{if(!cloudOn())return;CLOUD.dirty=true;cloudPush().then(()=>toast(CLOUD.st==='ok'?'クラウドに保存しました':'保存できませんでした。ネットを確認してね'));},
+ acct:()=>{if(!ACC)return;S.queue.unshift({k:'acct'});renderModal();setCloud(CLOUD.st);},
+ acctSave:saveNow,
  gateRetry:()=>{if(readAcc())boot();else toast('まだログインできていません。ハッシュテイル校でログインしてから押してね');},
  gateTest:()=>{try{sessionStorage.setItem('rakimon-test','1');}catch(e){}boot();},
  newgame:()=>{if(S.pl&&!S.pl.fin){ask('新しく育てる？','いま育てているモンスターのデータは消えます。','newgo','新しく育てる');return;}S.cand=null;go('birth');},
@@ -2244,22 +2305,22 @@ async function boot(){
  if(!cloudOn()){setCloud('off');s=load();}
  else{
   CLOUD.st='load';app.dataset.view='gate';app.innerHTML=vGate();
-  const local=load();let d=null,ok=false;
-  try{d=await cloudGet();ok=true;}catch(e){console.warn('cloud load',e);}
+  const local=load();let d=null,ok=false,loadError;
+  try{d=await cloudGet();ok=true;}catch(e){loadError=e;console.warn('cloud load',e);}
   const remote=parseCloud(d);
   s=remote&&(!local||(remote.savedAt||0)>=(local.savedAt||0))?remote:local;
   let moved=false;
   if(!s&&ok&&!d){const old=readSave(KEY);if(old){s=old;moved=true;}}   // ログイン前にこの端末で育てたデータを引きつぐ
-  CLOUD.base=Math.max(Number(d&&d.savedAt)||0,ok?0:(local&&local.savedAt)||0);
+  CLOUD.loaded=ok;CLOUD.base=ok?Number(d?.savedAt)||0:Number(local?.savedAt)||0;
   S=s||fresh();normalize();
   if(moved)S.savedAt=Date.now();
   try{localStorage.setItem(saveKey(),JSON.stringify(S));}catch(e){}   // この端末にも控えを置く
-  if(!ok){setCloud('ng');toast('クラウドにつながりませんでした。この端末のデータで続けます');}
+  if(!ok){CLOUD.dirty=true;cloudFailure(loadError);toast(cloudLabel());}
   else if(s&&s!==remote){setCloud('wait');CLOUD.dirty=true;}
   else setCloud('ok');
   if(moved){try{localStorage.removeItem(KEY);}catch(e){}toast('この端末で育てたデータをアカウントに引きつぎました');}
   booting=false;afterBoot();
-  if(CLOUD.dirty)cloudPush();
+  if(CLOUD.dirty){if(ok)cloudPush();else scheduleCloud(10000);}
   return;
  }
  S=s||fresh();normalize();booting=false;afterBoot();
@@ -2289,6 +2350,7 @@ window.addEventListener('storage',e=>{
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')cloudPush();else if(!ACC){if(readAcc())boot();}else cloudCheck();});
 window.addEventListener('focus',()=>{if(!ACC){if(readAcc())boot();}else cloudCheck();});
 window.addEventListener('pagehide',()=>cloudPush());
+window.addEventListener('online',()=>{if(ACC&&S.view!=='gate')cloudCheck();});
 try{window.claude?.hot?.snapshot?.(()=>({state:S}));}catch(e){}
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});
 }
