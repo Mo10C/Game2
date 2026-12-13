@@ -757,7 +757,7 @@ function statRank(v){return gradeOf(v,statLimits);}
 
 // Append-only species IDs keep saved ranches and tournament codes compatible.
 const contracts=[
- {n:'ルナリス',baseId:9,mult:1.2,goal:'luna',rule:'雲の学び舎の名か、きみ自身の名を誕生のことばにひそませ、最後まで育てあげた者の前に月の麒麟は現れる。',d:'月光をまとう幻の麒麟。額の三日月で森の夜道を照らす。',moves:['銀蹄','月輪跳び','双角連撃','月影渡り','幻惑の鈴','月華光線']},
+ {n:'ルナリス',baseId:9,mult:1.2,goal:'luna',rule:'学び舎の名をひとこと、誕生ワードに刻むと月の麒麟が現れる。雲の名やきみの名を含むことばで育てあげても契約できる。',d:'月光をまとう幻の麒麟。額の三日月で森の夜道を照らす。',moves:['銀蹄','月輪跳び','双角連撃','月影渡り','幻惑の鈴','月華光線']},
  {n:'グレンヴァル',baseId:1,mult:1.3,goal:'moves',rule:'三つの修行の地をめぐり、手合わせを重ね、あらゆる技をその身に刻んだ者に、紅蓮の翼は膝を折る。',d:'紅蓮の翼と青銅の胸甲を持つ守護獣。高空から一気に間合いを詰める。',moves:['緋爪','裂空爪','紅翼突撃','戦陣の雄叫び','獅鷲王の牙','落日の衝波']},
  {n:'アストレオン',baseId:5,mult:1.5,goal:'ss',rule:'すべての力が頂にとどいたまま育てあげたとき、星の龍は天から降りてくる。',d:'六翼に星図を刻む天穹の龍。翡翠の鱗を金の星環が巡り、夜明けの空を統べる。',moves:['星屑弾','彗尾撃','天穹の息吹','星環崩し','流星嵐','六翼天墜']}
 ];
@@ -806,6 +806,8 @@ styles.push(
 atlasNames.push({"": "フィニシア", "0": "紅翼フィニシア", "00": "烈拳ガルブレイズ", "01": "陽冠ソレリア", "02": "閃翼アカツキ", "1": "彩羽フィニシア", "10": "炎鎧クジャオウ", "11": "輪廻神アマテル", "12": "天衣ホムラハ", "2": "焔燕フィニシア", "20": "鎌翼ヒバサミ", "21": "白虹シラヌイ", "22": "流焔スザクス"});
 atlasNames.push({"": "ガイレクス", "0": "王牙ガイレクス", "00": "獄王ティラノス", "01": "翠冠ジェダリオン", "02": "双角カルノバ", "1": "帆竜ガイレクス", "10": "熔山スピノグ", "11": "日輪神ヘリオスピナ", "12": "潮刃ネプトラ", "2": "羽爪ガイレクス", "20": "裂爪ラプトロン", "21": "翠羽ククルア", "22": "疾走ヴェロシア"});
 SP.forEach((species,id)=>{species.t[0][6]=styles[id].opening;});
+const lunaId=SP.findIndex(sp=>sp.contract?.goal==='luna');
+const lunaWord=word=>norm(word)==='ハッシュテイル';
 function birth(word,kw,breeder,starter=null,contractPool=[]){
  const seed=hs(norm(word)+'|'+norm(kw));const R=rng(seed);
  const tot=SP.slice(0,randomSpeciesCount).reduce((s,x)=>s+x.w,0);let r=R()*tot,si=0;
@@ -815,7 +817,8 @@ function birth(word,kw,breeder,starter=null,contractPool=[]){
  const baseWeight=tot-SP.filter(x=>x.rare).reduce((sum,x)=>sum+x.w,0);
  let draw=rng(hs('extended|'+seed))()*extra.reduce((sum,x)=>sum+x.w,baseWeight);
  if(!SP[si].rare)for(const x of extra){draw-=x.w;if(draw<0){si=SP.indexOf(x);break;}}
- if(Number.isInteger(starter)&&SP[starter]?.contract)si=starter;
+ if(lunaWord(word))si=lunaId;
+ else if(Number.isInteger(starter)&&SP[starter]?.contract)si=starter;
  else if(!SP[si].rare&&contractPool.length){
   // 初回育成済みの契約種を通常種と同じ重みで追加。抽選はことばと合言葉で再現できる。
   const pool=SP.map((sp,id)=>sp.contract&&contractPool.includes(id)?id:-1).filter(id=>id>=0);
@@ -1120,7 +1123,7 @@ function trainOdds(m){const P=pm(m),great=.12+P.great;let fail=.17+P.fail;if(m.f
 function trainPreview(m,ti){const tr=TR[ti],P=pm(m),g=growth(pkOf(m),m.week)*P.gain*condMul(m),k=i=>GR[apt(m,i)]*natMul(m,i)*g,out=[null,null,null,null,null,null];if(tr.h){out[tr.m]=[10*k(tr.m),15*k(tr.m)];out[tr.s]=[4*k(tr.s),7*k(tr.s)];out[tr.x]=[-6,-3];}else out[tr.m]=[6*k(tr.m),10*k(tr.m)];return out.map(r=>r&&r.map(v=>Math.round(v)));}
 function expPreview(m,pi){const P=pm(m),g=growth(pkOf(m),m.week+2)*P.gain*condMul(m),out=[null,null,null,null,null,null];for(const i of PL[pi].st)out[i]=[16,32].map(v=>Math.round(v*GR[apt(m,i)]*natMul(m,i)*g));return out;}
 Object.assign(G.LM,{trainOdds,trainPreview,expPreview,COND,condOf,condMul,shiftCond});
-Object.assign(G.LM,{NAT,natPair,natKind,natMul,natFor:m=>natPair(hs('nat|'+norm(m.word)+'|'+norm(m.kw)+'|'+(m.id||''))%30)});
+Object.assign(G.LM,{lunaWord,NAT,natPair,natKind,natMul,natFor:m=>natPair(hs('nat|'+norm(m.word)+'|'+norm(m.kw)+'|'+(m.id||''))%30)});
 })(typeof window!=='undefined'?window:globalThis);
 </script>
 
@@ -1462,7 +1465,7 @@ function candCard(c){
  return `<div class="card born"><div class="reveal">${monSVG(c)}</div><h3>${esc(sp.n)}が生まれた！</h3>${sp.rare?'<p class="rare">レア！ めったに生まれない伝説の竜</p>':''}<p>${esc(sp.d)}</p>${styleNotes(c.s)}
  <dl class="facts"><div><dt>性格</dt><dd>${pe.n}<small>${pe.d}</small></dd></div><div><dt>性格補正</dt><dd>${natText(c)}<small>↑は×${L.NAT.up}、↓は×${L.NAT.down}で伸びる</small></dd></div><div><dt>成長タイプ</dt><dd>${L.PEAK[L.pkOf(c)]}<small>${['前半によく伸びる','中盤によく伸びる','後半によく伸びる'][L.pkOf(c)]}（ランダムで決まる）</small></dd></div><div><dt>寿命</dt><dd>${c.life}週</dd></div></dl>
  <div class="card" style="margin-top:12px">${statBars(c)}<p class="hint">各能力の横に現在のランクを表示。伸びやすさは★が多いほどよく伸びます（★5が最高）。</p></div>
- ${firstAvailable(c.s)?'<p class="contract-note">初回確定召喚です。この子に決めると、次回からランダムで出現します。</p>':''}<label class="f" for="fn">名前をつけてね</label><input id="fn" type="text" maxlength="12" value="${esc(c.n)}" autocomplete="off">
+ ${L.lunaWord(c.word)&&sp.contract?.goal==='luna'?'<p class="contract-note">月の麒麟と契約！「ハッシュテイル」で何度でもルナリスを召喚できます。</p>':firstAvailable(c.s)?'<p class="contract-note">初回確定召喚です。この子に決めると、次回からランダムで出現します。</p>':''}<label class="f" for="fn">名前をつけてね</label><input id="fn" type="text" maxlength="12" value="${esc(c.n)}" autocomplete="off">
  <div class="row"><button class="btn pri" data-a="decide">この子に決める</button><button class="btn" data-a="reroll">別のことばで生み直す</button></div></div>`;
 }
 /* ---------- 牧場画面（全画面の背景＋その上にUIを重ねる） ---------- */
@@ -2247,11 +2250,20 @@ document.addEventListener('submit',e=>{
  if(!b||!kw||!w){toast('名前・合言葉・誕生ワードをぜんぶ入れてね');return;}
  const id=Number(e.target.elements.starter.value);
  if(id!==-1&&!firstAvailable(id))return;
- S.cand=L.birth(w,kw,b,id,randomContracts());render();
+ S.cand=L.birth(w,kw,b,id,randomContracts());
+ if(L.lunaWord(w))S.achievements.luna=true;
+ render();
 });
+// 日本語変換の途中では召喚せず、確定入力・貼り付けで誕生させる。
+function summonLuna(e){
+ const form=e.target.form;
+ if(e.isComposing||!form?.isConnected||form.id!=='bform'||e.target.id!=='fw')return;
+ if(L.lunaWord($('#fw').value)&&$('#fb').value.trim()&&$('#fk').value.trim())form.requestSubmit();
+}
+document.addEventListener('compositionend',summonLuna);
 document.addEventListener('input',e=>{
  const id=e.target.id,v=e.target.value;
- if(id==='fb'||id==='fk'||id==='fw'){S.form[{fb:'b',fk:'kw',fw:'w'}[id]]=v;save();}
+ if(id==='fb'||id==='fk'||id==='fw'){S.form[{fb:'b',fk:'kw',fw:'w'}[id]]=v;save();if(id==='fw')summonLuna(e);}
  else if(id==='hn'||id==='hk'){S.host[id==='hn'?'name':'kw']=v;if(S.host.guide==null){const g=$('#hg');if(g)g.value=guideText();}save();netSync();}
  else if(id==='jr'){const n=normRoom(v);if(n!==v)e.target.value=n;}
  else if(id==='hg'){S.host.guide=v;save();}
