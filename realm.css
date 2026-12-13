@@ -619,3 +619,8 @@ input.locked{background:#eef5f7;color:#3e5b6e;cursor:default}
 .acc-cloud i.cst{display:block;transform:none;margin:0;border:0;width:11px;height:11px}
 .gate-page .gate-load i{display:block;margin:0;border:3px solid #cfe6f2;border-top-color:#2c8fc9;width:18px;height:18px}
 @media(max-width:760px){.acc-av i.cst{width:10px;height:10px}}
+
+/* 育成中はメニューと吹き出しの間に足元を固定。イベント表示中も背景の相棒を残す。 */
+.ranch-screen:not([data-mode=event]) .rs-space{position:relative;container-type:size}
+.ranch-screen:not([data-mode=event]) .rs-mon{top:auto;bottom:0;height:min(100cqh,96cqw,560px)}
+.ranch-screen[data-mode=event] .rs-mon{z-index:-1;max-height:94vw}
