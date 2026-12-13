@@ -1,0 +1,80 @@
+.home button.ranch-read{display:flex;width:100%;align-items:center;gap:12px;margin:18px auto;padding:10px 18px;border:2px solid #a1dfcf;border-radius:20px;background:linear-gradient(110deg,#fff,#ddfff1);color:#09595c;text-align:left;font-size:19px;box-shadow:0 4px #c5e7dc}
+.ranch-read img{width:54px}.ranch-read small{display:block;font-size:13px}.ranch-read b{margin-left:auto;font-size:14px;white-space:nowrap;color:white;background:#00887a;border-radius:40px;padding:8px 14px}
+body:has(#ranchBook[open]){overflow:hidden}
+#ranchBook{width:100%;height:100dvh;max-width:none;max-height:none;position:fixed;inset:0;margin:0;padding:0;border:0;background:radial-gradient(#cfe7de 1px,transparent 1px) 0 0/16px 16px,#f0fbf5;color:#183d49;text-align:left;font-size:16px;line-height:1.8;overflow:hidden;overscroll-behavior:contain}
+#ranchBook *{box-sizing:border-box}
+#ranchBook header{display:flex;align-items:center;gap:10px;padding:0 max(16px,calc(50% - 555px));height:68px;color:white;background:#007e76;border-bottom:4px solid #ffcf49;font-size:21px;font-weight:900}
+#ranchBook img{display:block;object-fit:contain;width:38px;height:38px}
+#ranchBook button,#ranchBook input,#ranchBook select{margin:0;border:1px solid #cde4dc;background:white;color:#164654;border-radius:13px;box-shadow:none;font:inherit;font-weight:700;line-height:1.45;padding:9px 13px;min-height:0;width:auto;text-shadow:none;transform:none}
+#ranchBook button{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:15px}
+#ranchBook button:hover{background:#fff5ca}
+#ranchBook header button{margin-left:auto;border-radius:28px}
+#ranchBook .layout{max-width:1150px;margin:auto;height:calc(100% - 68px);padding:20px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px}
+#ranchBook aside,#ranchBook article{background:#fff;border-radius:22px;box-shadow:0 4px 0 #114d5012;border:1px solid #cde4dc;overflow:auto;min-height:0}
+#ranchBook aside{padding:12px}
+#ranchBook input[type=search]{width:100%;font-size:16px;background:#f3faf7;margin-bottom:8px}
+#ranchBook nav{display:grid;gap:3px;position:relative}
+#ranchBook nav button{border:none;padding:6px;white-space:nowrap}
+#ranchBook nav [aria-current=page]{background:#d9f7ed;color:#006354;box-shadow:inset 4px 0 #00ae8b}
+#ranchBook article{padding:28px 36px 16px;outline:none;overflow-wrap:anywhere}
+#ranchBook .headline{display:flex;gap:15px;align-items:center}
+#ranchBook .headline img{width:68px;height:68px}
+#ranchBook small{color:#00857c;font-weight:800;letter-spacing:.07em}
+#ranchBook h2,#ranchBook h3{font-size:28px;color:#143e50;line-height:1.4;font-weight:900;margin:0;text-align:left;text-shadow:none;letter-spacing:0}
+#ranchBook h3{border-left:6px solid #ffbd33;padding-left:10px;color:#006e67;font-size:20px;margin:0 0 12px}
+#ranchBook section{margin:28px 0;padding:0}
+#ranchBook p{margin:10px 0 16px;font-size:inherit;color:inherit;line-height:inherit}
+#ranchBook ol{padding-left:1.6em}#ranchBook li{margin:8px 0}#ranchBook li::marker{font-weight:900;color:#00857a}
+#ranchBook .cover{background:linear-gradient(90deg,#e7fffacc,transparent 62%),url(assets/home-banner.webp) center/cover;border-radius:20px;aspect-ratio:3.2;display:flex;justify-content:center;flex-direction:column;padding:4%;color:#124657;font-weight:800;text-shadow:0 1px 3px white}
+#ranchBook .cover strong{font-size:clamp(17px,2.3vw,29px)}
+#ranchBook .steps,#ranchBook .period,#ranchBook .zones{display:flex;gap:6px;margin:14px 0;text-align:center;font-size:14px}
+#ranchBook .steps div,#ranchBook .period span,#ranchBook .zones span{flex:1;background:#edf9f5;border-radius:14px;padding:10px 2px;line-height:1.6}
+#ranchBook .steps img{width:72px;height:72px;margin:0 auto 6px}
+#ranchBook .steps strong{display:block;color:#007769;font-size:17px}
+#ranchBook .zones span:first-child{background:#ffe1df;flex:3}#ranchBook .zones span:nth-child(2),#ranchBook .mid{background:#fff0bd;flex:2}#ranchBook .zones span:last-child{background:#c0f4db;flex:5}
+#ranchBook .math,#ranchBook .tip{padding:14px 18px;background:#e7f8ff;border-radius:12px;font-weight:700}
+#ranchBook .tip{background:#fff6d8;border:1px solid #ffdc80;color:#654416}
+#ranchBook table{width:100%;border-collapse:collapse;text-align:left;font-size:15px;line-height:1.5}
+#ranchBook td,#ranchBook th{padding:10px;border-bottom:1px solid #d9ece6;text-align:left}
+#ranchBook thead{background:#097a73;color:white}#ranchBook tbody th{color:#00716b;min-width:5.5em}
+#ranchBook tr:nth-child(even){background:#f1faf6}
+#ranchBook .attributes,#ranchBook .key,#ranchBook .hits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#ranchBook .attributes div,#ranchBook .odds{padding:16px;border-radius:15px;background:#f3faf8;border:1px solid #ccece6}
+#ranchBook .attributes img{float:left;margin-right:12px;width:50px;height:50px}
+#ranchBook .attributes b{display:block;color:#00756d}
+#ranchBook label{display:inline-block;margin:4px 8px 5px 0}
+#ranchBook input{accent-color:#008a77;vertical-align:middle}#ranchBook input[type=range]{padding:0;display:block;width:100%}
+#ranchBook .oddsMeter{display:flex;overflow:hidden;border-radius:20px;margin:16px 0;height:20px}
+#ranchBook .key span{font-size:14px}#ranchBook .key b{margin-left:8px}
+#ranchBook .key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px}
+#ranchBook i,#ranchBook .key span:first-child i{background:#09af92}
+#ranchBook i:nth-child(2),#ranchBook .key span:nth-child(2) i{background:#8094b1}
+#ranchBook i:nth-child(3),#ranchBook .key span:nth-child(3) i{background:#ffae14}
+#ranchBook i:nth-child(4),#ranchBook .key span:nth-child(4) i{background:linear-gradient(110deg,#fa598b,#ffb335,#7ee577,#44d5ff,#aa72fa)}
+#ranchBook .branch{display:flex;gap:12px;align-items:center;font-weight:bold;margin:12px 0}
+#ranchBook .branch div{flex:1}#ranchBook .branch span{display:block;height:12px;border-radius:12px}#ranchBook .branch strong{color:white;padding:4px 10px;border-radius:12px}
+#ranchBook .duel{display:flex;align-items:center;justify-content:space-evenly;background:url(assets/arena-pop.jpg) center/cover;border-radius:20px;height:185px}
+#ranchBook .duel img{width:36%;height:80%}#ranchBook .duel img:last-child{transform:scaleX(-1)}#ranchBook .duel b{color:#ffcd45;text-shadow:2px 2px #183d49;font-size:30px}
+#ranchBook footer{display:flex;justify-content:space-between;margin-top:26px;padding:16px 0;border-top:2px dashed #cce7df}
+#ranchBook footer button:last-child{background:#007d71;color:white}
+@media(max-width:820px){
+#ranchBook header{height:56px;font-size:17px}
+#ranchBook .layout{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr);height:calc(100% - 56px);padding:0;gap:6px}
+#ranchBook aside{border-radius:0;padding:6px 10px}
+#ranchBook nav{display:flex;overflow:auto}
+#ranchBook nav button{flex-shrink:0;font-size:14px}#ranchBook nav img{width:26px;height:26px}
+#ranchBook input[type=search]{padding:6px 10px;margin-bottom:4px}
+#ranchBook article{padding:16px 14px 32px;border-radius:16px 16px 0 0;font-size:15px}
+#ranchBook h2{font-size:21px}#ranchBook h3{font-size:18px}
+#ranchBook .headline img{width:46px;height:46px}
+#ranchBook .steps img{width:52px;height:52px}
+#ranchBook .steps strong{font-size:14px}#ranchBook .steps,#ranchBook .period{font-size:12px}
+#ranchBook .cover{font-size:12px;min-height:114px;background-position:58% center}
+#ranchBook td,#ranchBook th{font-size:13px;padding:8px 4px}
+#ranchBook .hits,#ranchBook .attributes,#ranchBook .key{grid-template-columns:1fr}
+#ranchBook footer button{font-size:14px;padding:9px}
+.home button.ranch-read{padding:8px;gap:6px;font-size:16px}.ranch-read img{width:40px}.ranch-read small{font-size:11px}
+}
+
+#ranchBook .cover{width:100%;max-width:100%}
+@media(max-width:360px){#ranchBook .cover{background-position:48% center;font-size:11px}#ranchBook .cover strong{font-size:14px}#ranchBook td,#ranchBook th{padding-inline:2px;font-size:12px}}

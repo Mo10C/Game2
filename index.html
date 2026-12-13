@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#067a80">
 <meta name="description" content="好きなことばから相棒を召喚。青空の牧場で育てて進化させ、みんなのトーナメントに挑もう。">
 <link rel="icon" href="assets/slime.webp" type="image/webp">
-<meta name="claude:search" content="ラキモン牧場は、運まかせでオリジナルモンスターを育ててトーナメントで戦わせるブラウザゲームです。ことばを入れてモンスターを誕生させ、48週のあいだトレーニングや修行で育て、伸ばした能力に合わせて2回進化させ、何体でも育て直せて、育てたモンスターは保存されます。大会は主催者が出す大会番号を入れて、保存したいちばん強い子を選ぶだけでエントリーでき、自動バトルのトーナメントを各自のスマホでも観戦できます。バトルは必殺技カットインや会心の一撃、K.O.演出、効果音つきで盛り上がります。幻想的な牧場と幻獣のイラストで遊ぶ、モンスター育成シミュレーションです。">
+<meta name="claude:search" content="ラキモン牧場は、運まかせでオリジナルモンスターを育ててトーナメントで戦わせるブラウザゲームです。ことばを入れてモンスターを誕生させ、寿命がつきるまでトレーニングや修行で育て、伸ばした能力に合わせて2回進化させ、何体でも育て直せて、育てたモンスターは保存されます。大会は主催者が出す大会番号を入れて、保存したいちばん強い子を選ぶだけでエントリーでき、自動バトルのトーナメントを各自のスマホでも観戦できます。バトルは必殺技カットインや会心の一撃、K.O.演出、効果音つきで盛り上がります。幻想的な牧場と幻獣のイラストで遊ぶ、モンスター育成シミュレーションです。">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e6f5dc,#0f1a14);--ink:light-dark(#1b2a1d,#eaf5e6);--sub:light-dark(#4b624e,#a9c2ab);--card:light-dark(#ffffff,#17251c);--line:light-dark(#cfe3c6,#2c4233);--grass:light-dark(#3f9f45,#2f8a43);--deep:light-dark(#1f6b3a,#9fe0a8);--wood:#9a6233;--tomato:#f0483c;--sun:#ffcf3f;--orb:light-dark(#ffcf3f,#f4efc8);--sky1:light-dark(#8fd8ff,#13233f);--sky2:light-dark(#e8faff,#33507e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -343,6 +343,8 @@ label.f{display:block;font-weight:800;margin:14px 0 6px}
 .speeds{display:flex;flex-wrap:wrap;gap:6px}
 </style>
 <link rel="stylesheet" href="realm.css">
+<link rel="stylesheet" href="guide.css">
+<script defer src="guide.js"></script>
 <div id="modal" hidden></div>
 <div id="arena" hidden></div>
 <div id="toast" role="status"></div>
@@ -397,7 +399,7 @@ const PDEF={great:0,fail:0,fat:1,gain:1,fall:1,restUp:1,life:0,crit:0,dodge:0,gu
 const PE=[
 {n:'まじめ',d:'落ち着いて取り組み、失敗しにくい。',fail:-.07},
 {n:'やんちゃ',d:'大成功も失敗も多い、思い切りのよい性格。',great:.08,fail:.05,crit:.04},
-{n:'のんびり',d:'疲れにくく長生き。成長はゆっくり。',fat:.72,gain:.92,life:4},
+{n:'のんびり',d:'元気が減りにくく長生き。成長はゆっくり。',fat:.72,gain:.92,life:4},
 {n:'ねっけつ',d:'よく伸びるけど、失敗すると調子を大きく崩す。',gain:1.08,fall:2,guts:1.1},
 {n:'あまえんぼう',d:'甘えんぼう。お休みすると調子が2段階上がる。',restUp:2},
 {n:'おくびょう',d:'用心深く、バトルでよけるのが上手。',dodge:6},
@@ -743,20 +745,21 @@ function apt(m,i){const G='EDCBAS';const k=G.indexOf(SP[m.s].a[i])+((m.apu&&m.ap
 function brScore(m){const base=m.base||m.st;return BR.map(b=>b.st.reduce((a,i)=>a+m.st[i]-base[i],0));}
 function addSt(m,i,v){m.st[i]=clamp(Math.round(m.st[i]+v),0,999);}
 function allUp(m,v){for(let i=0;i<6;i++)addSt(m,i,v);}
-const monthIdx=w=>Math.ceil(Math.min(48,w)/4);
+const monthIdx=w=>Math.ceil(w/4);
 function total(st){return st.reduce((a,b)=>a+b,0);}
 const grades=['F','E','D','C','B','A','S','SS'];
-const statLimits=[0,70,100,140,190,260,350,460];
-const totalLimits=[0,540,690,850,1030,1200,1380,1480];
+// 育成期間＝寿命（平均約68週）に合わせて、ランクの基準を上げている
+const statLimits=[0,80,110,160,225,320,440,590];
+const totalLimits=[0,660,850,1040,1270,1430,1730,1920];
 function gradeOf(value,limits){let i=1;while(i<limits.length&&value>=limits[i])i++;return grades[i-1];}
 function rank(t){return gradeOf(t,totalLimits);}
 function statRank(v){return gradeOf(v,statLimits);}
 
 // Append-only species IDs keep saved ranches and tournament codes compatible.
 const contracts=[
- {n:'ルナリス',baseId:9,mult:1.2,goal:'master',rule:'異なる6種の育成を完了し、育成を終えた1体以上が総合S以上に到達',d:'月光をまとう幻の麒麟。額の三日月で森の夜道を照らす。',moves:['銀蹄','月輪跳び','双角連撃','月影渡り','幻惑の鈴','月華光線']},
- {n:'グレンヴァル',baseId:1,mult:1.3,goal:'weeks',rule:'牧場で累計96週育成する（休養・修行も含む）',d:'紅蓮の翼と青銅の胸甲を持つ守護獣。高空から一気に間合いを詰める。',moves:['緋爪','裂空爪','紅翼突撃','戦陣の雄叫び','獅鷲王の牙','落日の衝波']},
- {n:'アストレオン',baseId:5,mult:1.5,goal:'rush',rule:'覚醒ラッシュを1回の突入で3連続達成する',d:'六翼に星図を刻む天穹の龍。翡翠の鱗を金の星環が巡り、夜明けの空を統べる。',moves:['星屑弾','彗尾撃','天穹の息吹','星環崩し','流星嵐','六翼天墜']}
+ {n:'ルナリス',baseId:9,mult:1.2,goal:'luna',rule:'雲の学び舎の名か、きみ自身の名を誕生のことばにひそませ、最後まで育てあげた者の前に月の麒麟は現れる。',d:'月光をまとう幻の麒麟。額の三日月で森の夜道を照らす。',moves:['銀蹄','月輪跳び','双角連撃','月影渡り','幻惑の鈴','月華光線']},
+ {n:'グレンヴァル',baseId:1,mult:1.3,goal:'moves',rule:'三つの修行の地をめぐり、手合わせを重ね、あらゆる技をその身に刻んだ者に、紅蓮の翼は膝を折る。',d:'紅蓮の翼と青銅の胸甲を持つ守護獣。高空から一気に間合いを詰める。',moves:['緋爪','裂空爪','紅翼突撃','戦陣の雄叫び','獅鷲王の牙','落日の衝波']},
+ {n:'アストレオン',baseId:5,mult:1.5,goal:'ss',rule:'すべての力が頂にとどいたまま育てあげたとき、星の龍は天から降りてくる。',d:'六翼に星図を刻む天穹の龍。翡翠の鱗を金の星環が巡り、夜明けの空を統べる。',moves:['星屑弾','彗尾撃','天穹の息吹','星環崩し','流星嵐','六翼天墜']}
 ];
 const randomSpeciesCount=SP.length;
 for(const contract of contracts){
@@ -787,9 +790,9 @@ styles.push(
 
 atlasNames.push({"": "カブトル", "0": "盾角カブトル", "00": "三叉王トライカブト", "01": "甲将ムシャガネ", "02": "双槍ツノハヤテ", "1": "宝玉カブトル", "10": "晶鋏クワルド", "11": "日輪スカラビア", "12": "虹針プリズニードル", "2": "羽音カブトル", "20": "拳甲ブンナックル", "21": "紋羽ミドリアゲハ", "22": "翠閃オニヤンマル"},{"": "ヨイネコ", "0": "縞尾ヨイネコ", "00": "鬼牙カゲトラ", "01": "鈴獅子ネコマル", "02": "影爪シノビョウ", "1": "幽灯ヨイネコ", "10": "笑鬼バケニャゴ", "11": "月巫ミコマタ", "12": "霞尾ユララ", "2": "夜翼ヨイネコ", "20": "夜守ガルニャス", "21": "月蛾ルナモス", "22": "双焔ツバクロウ"},{"": "コオペン", "0": "氷鎧コオペン", "00": "氷拳ガチゴオリ", "01": "氷帝ペンレガル", "02": "波乗リュウヒョウ", "1": "雪衣コオペン", "10": "雪玉ユキダルペン", "11": "六花フロスティ", "12": "氷舞クリスタリナ", "2": "滑走コオペン", "20": "氷撃ホッケイザー", "21": "雪翼グライシア", "22": "氷速スベリオン"});
 SP.push(
- {n:'フィニシア',k:'phoenix',bp:1,contract:{mult:1.3,goal:'rebirth',rule:'牧場で累計192週育成する（休養・修行も含む）'},rebirth:true,d:'灰から何度でも生まれる不死鳥。戦闘中に一度だけ、HPが尽きると最大HPの20％で復活する。',a:'BCABAC',b:[96,65,106,81,95,57],l:64,g:11,pk:1,w:0,t:[
+ {n:'フィニシア',k:'phoenix',bp:1,contract:{mult:1.3,goal:'forms',rule:'十の姿を見とどけた者のもとで、不死鳥は灰からよみがえる。'},rebirth:true,d:'灰から何度でも生まれる不死鳥。戦闘中に一度だけ、HPが尽きると最大HPの20％で復活する。',a:'BCABAC',b:[96,65,106,81,95,57],l:64,g:11,pk:1,w:0,t:[
  ['火の粉の舞','i',2,20,80,15,'drain',0],['紅羽斬り','p',1,23,81,13,'quick',0],['陽炎の翼','i',1,33,77,21,'guard',1],['輪廻の灯','i',3,37,73,26,'drain',2],['飛燕烈火','p',2,33,82,21,'quick',3],['天翔日輪','i',3,51,65,33,'focus',2]]},
- {n:'ガイレクス',k:'rex',bp:1,contract:{mult:1.4,goal:'tyrant',rule:'1体で練習試合に5勝して育成を終える'},d:'地底の溶岩を力に変える古代の覇王。ガッツが50以上のとき、強打の威力が25％上がる。',a:'AADCDC',b:[110,115,48,74,55,98],l:66,g:10,pk:2,w:0,t:[
+ {n:'ガイレクス',k:'rex',bp:1,contract:{mult:1.4,goal:'twoS',rule:'ふたつの力を高みにまでみがき、育てあげた者を、古代の覇王は主と認める。'},d:'地底の溶岩を力に変える古代の覇王。ガッツが50以上のとき、強打の威力が25％上がる。',a:'AADCDC',b:[110,115,48,74,55,98],l:66,g:10,pk:2,w:0,t:[
  ['熔岩の牙','p',1,27,75,16,'smash',0],['地響き','p',2,20,76,14,'guts',0],['砕岩咬み','p',1,41,69,26,'pierce',1],['太古の咆哮','i',3,34,77,22,'guts',2],['翠爪突進','p',2,36,75,23,'quick',3],['大陸震砕','p',3,54,59,36,'smash',1]]});
 styles.push(
  {role:'不死鳥の再生型',blurb:'一度だけHP20％で復活。吸収技で体勢を立て直す。',opening:'drain',skills:[
@@ -803,16 +806,23 @@ styles.push(
 atlasNames.push({"": "フィニシア", "0": "紅翼フィニシア", "00": "烈拳ガルブレイズ", "01": "陽冠ソレリア", "02": "閃翼アカツキ", "1": "彩羽フィニシア", "10": "炎鎧クジャオウ", "11": "輪廻神アマテル", "12": "天衣ホムラハ", "2": "焔燕フィニシア", "20": "鎌翼ヒバサミ", "21": "白虹シラヌイ", "22": "流焔スザクス"});
 atlasNames.push({"": "ガイレクス", "0": "王牙ガイレクス", "00": "獄王ティラノス", "01": "翠冠ジェダリオン", "02": "双角カルノバ", "1": "帆竜ガイレクス", "10": "熔山スピノグ", "11": "日輪神ヘリオスピナ", "12": "潮刃ネプトラ", "2": "羽爪ガイレクス", "20": "裂爪ラプトロン", "21": "翠羽ククルア", "22": "疾走ヴェロシア"});
 SP.forEach((species,id)=>{species.t[0][6]=styles[id].opening;});
-function birth(word,kw,breeder,starter=null){
+function birth(word,kw,breeder,starter=null,contractPool=[]){
  const seed=hs(norm(word)+'|'+norm(kw));const R=rng(seed);
  const tot=SP.slice(0,randomSpeciesCount).reduce((s,x)=>s+x.w,0);let r=R()*tot,si=0;
  for(;si<randomSpeciesCount-1;si++){r-=SP[si].w;if(r<0)break;}
- // Preserve the original rare roll and keep contract IDs out of ordinary summons.
+ // キラドラの抽選と既存のことばの抽選はそのまま残す。
  const extra=SP.slice(randomSpeciesCount+contracts.length).filter(x=>!x.contract);
  const baseWeight=tot-SP.filter(x=>x.rare).reduce((sum,x)=>sum+x.w,0);
  let draw=rng(hs('extended|'+seed))()*extra.reduce((sum,x)=>sum+x.w,baseWeight);
  if(!SP[si].rare)for(const x of extra){draw-=x.w;if(draw<0){si=SP.indexOf(x);break;}}
  if(Number.isInteger(starter)&&SP[starter]?.contract)si=starter;
+ else if(!SP[si].rare&&contractPool.length){
+  // 初回育成済みの契約種を通常種と同じ重みで追加。抽選はことばと合言葉で再現できる。
+  const pool=SP.map((sp,id)=>sp.contract&&contractPool.includes(id)?id:-1).filter(id=>id>=0);
+  const normalCount=SP.filter(sp=>!sp.rare&&!sp.contract).length;
+  const slot=Math.floor(rng(hs('contracts|'+seed))()*(normalCount+pool.length));
+  if(slot>=normalCount)si=pool[slot-normalCount];
+ }
  const sp=SP[si],p=Math.floor(R()*PE.length);
  const st=sp.b.map(v=>Math.round(Math.round(v*(.86+R()*.28))*(sp.contract?.mult||1)));
  const life=sp.l+Math.floor(R()*9)-4+(PE[p].life||0);
@@ -888,26 +898,26 @@ function upkeep(m,R){
 const EV=[
 {w:3,n:'流れ星をみた',f:(m,R)=>{const i=Math.floor(R()*6);addSt(m,i,10);return STN[i]+'が +10 ！';}},
 {w:3,n:'村のお祭り',f:m=>'大はしゃぎ！ '+condMsg(shiftCond(m,1),true)},
-{w:2,n:'かぜをひいた',f:m=>{m.fat=clamp(m.fat+15);m.life-=1;return '疲労 +15、寿命 -1週、'+condMsg(shiftCond(m,-1),false);}},
+{w:2,n:'かぜをひいた',f:m=>{m.fat=clamp(m.fat+15);m.life-=1;return '元気 -15、寿命 -1週、'+condMsg(shiftCond(m,-1),false);}},
 {w:1,n:'旅の師匠があらわれた',f:(m,R)=>{const sp=SP[m.s];const c=sp.t.map((x,i)=>m.t.includes(i)?-1:i).filter(i=>i>=0);if(c.length){const i=c[Math.floor(R()*c.length)];m.t.push(i);return '技「'+sp.t[i][0]+'」を教えてもらった！';}allUp(m,3);return 'ぜんぶの能力 +3';}},
 {w:2,n:'金のエサを拾った',f:m=>{allUp(m,4);return 'ぜんぶの能力 +4 ！';}},
-{w:2,n:'夜中にいたずら',f:m=>{m.fat=clamp(m.fat+5);return '柵をこわして遊んでいた… 疲労 +5、'+condMsg(shiftCond(m,1),true);}},
+{w:2,n:'夜中にいたずら',f:m=>{m.fat=clamp(m.fat+5);return '柵をこわして遊んでいた… 元気 -5、'+condMsg(shiftCond(m,1),true);}},
 {w:2,n:'いい夢をみた',f:m=>{m.dream=1;return '次の通常判定は大成功！ ラッシュ中は夢の効果を持ち越すよ。';}},
-{w:2,n:'大雨がつづいた',f:m=>{m.rain=1;return '気分がしずんだ… '+condMsg(shiftCond(m,-1),false)+'。次のトレーニングは疲れやすい';}},
+{w:2,n:'大雨がつづいた',f:m=>{m.rain=1;return '気分がしずんだ… '+condMsg(shiftCond(m,-1),false)+'。次のトレーニングは元気が減りやすい';}},
 {w:2,n:'野生のモンスターと友だちに',f:m=>{addSt(m,4,3);return 'いっしょに走り回った！ すばやさ +3、'+condMsg(shiftCond(m,1),true);}}
 ];
 function rollEvent(m,R){const tot=EV.reduce((s,e)=>s+e.w,0);let r=R()*tot;for(const e of EV){r-=e.w;if(r<0)return {n:e.n,msg:e.f(m,R)};}const e=EV[0];return {n:e.n,msg:e.f(m,R)};}
 const FD=[
 {n:'ふつうのエサ',d:'変化なし',f:()=>'いつもの味'},
 {n:'ジューシー肉',d:'調子↑ 寿命↓',f:m=>{const d=shiftCond(m,1);m.life-=1;return condMsg(d,true)+' / 寿命 -1週';}},
-{n:'やさい山盛り',d:'疲労↓ 寿命↑',f:m=>{m.fat=clamp(m.fat-10);m.life+=1;return '疲労 -10 / 寿命 +1週';}},
+{n:'やさい山盛り',d:'元気↑ 寿命↑',f:m=>{m.fat=clamp(m.fat-10);m.life+=1;return '元気 +10 / 寿命 +1週';}},
 {n:'長寿の実',d:'寿命↑↑ 調子↓',f:m=>{m.life+=3;return '寿命 +3週 / '+condMsg(shiftCond(m,-1),false);}},
-{n:'元気ドリンク',d:'疲労↓↓ 寿命↓↓',f:m=>{m.fat=clamp(m.fat-25);m.life-=2;return '疲労 -25 / 寿命 -2週';}},
-{n:'ふわふわケーキ',d:'調子↑ 疲労↑',f:m=>{const d=shiftCond(m,1);m.fat=clamp(m.fat+5);return condMsg(d,true)+' / 疲労 +5';}},
+{n:'元気ドリンク',d:'元気↑↑ 寿命↓↓',f:m=>{m.fat=clamp(m.fat-25);m.life-=2;return '元気 +25 / 寿命 -2週';}},
+{n:'ふわふわケーキ',d:'調子↑ 元気↓',f:m=>{const d=shiftCond(m,1);m.fat=clamp(m.fat+5);return condMsg(d,true)+' / 元気 -5';}},
 {n:'なぞのキノコ',d:'なにが起きるかは運しだい',f:(m,R)=>{const r=R();if(r<.5){allUp(m,5);return 'ぜんぶの能力 +5 ！';}if(r<.8)return '…何も起きなかった';m.life-=3;return 'お腹をこわした… 寿命 -3週';}}
 ];
 function foodChoices(R){const a=[0,1,2,3,4,5,6];for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a.slice(0,3).sort((x,y)=>x-y);}
-function needFood(m){return m.week<=48&&m.life>0&&monthIdx(m.week)!==m.fm;}
+function needFood(m){return m.life>0&&monthIdx(m.week)!==m.fm;}
 function eat(m,i,R){
  m.fm=monthIdx(m.week);
  const msg=FD[i].f(m,R),learned=learnSkills(m);
@@ -936,12 +946,12 @@ function act(m,a,arg,R){
  if(out.ex&&out.ex.hurt){m.inj=2;out.hurt=true;}
  m.ev=m.ev||[];
  while(m.life>0&&m.ev.length<2&&m.week>=EVW[m.ev.length])(out.evo=out.evo||[]).push(evolve(m,R));
- if(m.life>0&&m.week<=48&&R()<.15)out.ev=rollEvent(m,R);
+ if(m.life>0&&R()<.15)out.ev=rollEvent(m,R);
  out.learned=learnSkills(m);
- out.done=m.week>48||m.life<=0;
+ out.done=m.life<=0;
  return out;
 }
-function toEntry(m){return {v:1,b:m.b,n:m.n,s:m.s,h:m.h,e:m.e,p:m.p,st:m.st.slice(),t:m.t.slice(),f:Math.max(0,m.life),w:Math.min(48,m.week-1),r:[m.wins,m.losses],i:m.id,ev:(m.ev||[]).slice()};}
+function toEntry(m){return {v:1,b:m.b,n:m.n,s:m.s,h:m.h,e:m.e,p:m.p,st:m.st.slice(),t:m.t.slice(),f:Math.max(0,m.life),w:m.week-1,r:[m.wins,m.losses],i:m.id,ev:(m.ev||[]).slice()};}
 function b64e(s){const b=new TextEncoder().encode(s);let bin='';for(const x of b)bin+=String.fromCharCode(x);return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function b64d(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s);const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new TextDecoder().decode(b);}
 const SALT='ramon-ranch-2026';
@@ -959,11 +969,11 @@ function fromCode(c){
 }
 function autoTrain(word,kw,R,breeder){
  const m=birth(word,kw,breeder);let guard=0;
- while(m.week<=48&&m.life>0&&guard++<90){
+ while(m.life>0&&guard++<160){
   if(needFood(m)){const fc=foodChoices(R);eat(m,fc[Math.floor(R()*3)],R);if(m.life<=0)break;}
   let a='train',arg=0;
   if(m.inj>0||m.fat>=58)a='rest';
-  else if(m.week<=45&&m.fat<35&&R()<.12){a='exp';arg=1+Math.floor(R()*3);}
+  else if(m.life>=5&&m.fat<35&&R()<.12){a='exp';arg=1+Math.floor(R()*3);}
   else{
    const order=[0,1,2,3,4,5].map(i=>[i,GR[apt(m,i)]+R()*.3]).sort((x,y)=>y[1]-x[1]).map(x=>x[0]);
    const main=order[Math.floor(R()*3)];const hv=TR.findIndex(t=>t.h&&t.m===main);
@@ -990,7 +1000,7 @@ function mk(o){
  const tech=o.t.map(i=>techOf(o.s,i));const sc=[0,0,0,0];
  for(const x of tech)sc[x[2]]=Math.max(sc[x[2]],x[3]*x[4]/100);
  let pref=1;for(let r=2;r<=3;r++)if(sc[r]>sc[pref])pref=r;
- const gr=sp.g*P.guts*((o.f??10)>=6?1.05:.92)*Math.max(.7,1+(o.st[4]-170)*K.spdG);
+ const gr=sp.g*P.guts*Math.max(.7,1+(o.st[4]-170)*K.spdG);
  return {o,sp,P,max,hp:max,tech,pref,gr,g:30,cd:0,clutch:0,guard:false,poisonTicks:0,poisonAt:0};
 }
 const K={hpL:.6,hpD:.2,hpB:120,defK:.6,defB:120,accK:12,spdG:.0005,spdCd:.0004,dmg:.42,gfx:6,rh:6,bk:1.1,mix:.75,vr:.3,crit:.1,hyb:10};
@@ -1123,11 +1133,94 @@ const KEY='ramon-ranch-v1';
 const app=$('#app'),modal=$('#modal'),arena=$('#arena');
 let S=null,BT=null;
 function fresh(){return {view:'title',pl:null,cand:null,tries:{},form:{b:'',kw:'',w:''},queue:[],box:[],sel:null,speed:1,sound:true,hmsg:'',host:{name:'みんなのモンスター大会',kw:'',entries:[],tour:null,auto:false,guide:null,cpuN:4}};}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.host&&s.form)return s;}catch(e){}return null;}
+
+/* ---------- アカウント（クラウドハッシュテイル校のログイン）とクラウド保存 ---------- */
+// ハッシュテイル校サイトの場所（login.html と config.js があるフォルダ。最後は / ）
+const SCHOOL='https://mo10c.github.io/TFT-BootCamp/';
+const SESSION_KEY='mcc-lb2-session';   // ハッシュテイル校がログイン情報を置く場所（同じ mo10c.github.io なら読める）
+const CLOUD_COL='rakimon';             // Firestore の保存先（rakimon/u_<DiscordのID>）
+const FB_JS='https://www.gstatic.com/firebasejs/10.12.2/';
+const isLocal=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const okAv=v=>/^https:\/\/cdn\.discordapp\.com\//.test(String(v||''))?String(v).slice(0,300):'';
+let ACC=null;
+function readAcc(){
+ try{const s=JSON.parse(localStorage.getItem(SESSION_KEY)||'null'),d=s&&s.discord;
+  if(d&&d.id)return {id:String(d.id),name:String(d.name||d.username||'').trim().slice(0,16)||'ブリーダー',username:String(d.username||'').trim().slice(0,40),avatar:okAv(d.avatar)};}catch(e){}
+ try{if(isLocal&&sessionStorage.getItem('rakimon-test'))return {id:'test',name:'テスト',avatar:'',test:true};}catch(e){}
+ return null;
+}
+const cloudOn=()=>!!(ACC&&!ACC.test);
+const saveKey=()=>cloudOn()?KEY+'@'+ACC.id:KEY;   // テスト用は今までのセーブをそのまま使う
+let lastJs='';
+const bareJs=()=>{const at=S.savedAt;delete S.savedAt;const js=JSON.stringify(S);if(at!==undefined)S.savedAt=at;return js;};
+function save(){
+ if(!ACC||!S||S.view==='gate')return;
+ const js=bareJs();if(js===lastJs)return;
+ lastJs=js;S.savedAt=Date.now();
+ try{localStorage.setItem(saveKey(),JSON.stringify(S));}catch(e){}
+ cloudQueue();
+}
+function readSave(k){try{const s=JSON.parse(localStorage.getItem(k)||'null');if(s&&s.host&&s.form)return s;}catch(e){}return null;}
+function load(){return readSave(saveKey());}
+// クラウド：変わったら最短3秒後、そのあとは30秒に1回まで。画面を閉じる・切りかえるときはすぐ保存
+const CLOUD={st:'off',db:null,tm:0,dirty:false,last:0,base:0,busy:false,chk:0};
+function loadJs(src){return new Promise((ok,ng)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ng(new Error('読みこめません：'+src));document.head.appendChild(s);});}
+const timeout=(p,ms)=>Promise.race([p,new Promise((_,ng)=>setTimeout(()=>ng(new Error('timeout')),ms))]);
+async function cloudDb(){
+ if(CLOUD.db)return CLOUD.db;
+ if(!window.firebase)await loadJs(FB_JS+'firebase-app-compat.js');
+ if(!window.firebase.firestore)await loadJs(FB_JS+'firebase-firestore-compat.js');
+ if(!window.MCC_LB_CONFIG)await loadJs(SCHOOL+'config.js');   // Firebaseの設定はハッシュテイル校のものを使う
+ const fb=(window.MCC_LB_CONFIG||{}).firebase||{};
+ if(!fb.apiKey||!fb.projectId)throw new Error('ハッシュテイル校の config.js に Firebase の設定がありません');
+ const app=firebase.apps.find(a=>a.name==='rakimon')||firebase.initializeApp(fb,'rakimon');
+ return CLOUD.db=app.firestore();
+}
+const cloudRef=()=>CLOUD.db.collection(CLOUD_COL).doc('u_'+ACC.id);
+async function cloudGet(){await timeout(cloudDb(),10000);const snap=await timeout(cloudRef().get(),10000);return snap.exists?(snap.data()||{}):null;}
+function parseCloud(d){try{const s=JSON.parse(d&&d.state||'null');if(s&&s.host&&s.form){s.savedAt=Number(d.savedAt)||s.savedAt||0;return s;}}catch(e){}return null;}
+function cloudLabel(){return {ok:'クラウドに保存ずみ',wait:'クラウドに保存待ち',saving:'クラウドに保存中…',ng:'クラウドに保存できていません（自動でやり直します）',off:'この端末だけに保存（テスト用）',load:'読みこみ中…'}[CLOUD.st]||'';}
+function setCloud(st){CLOUD.st=st;document.querySelectorAll('.cst').forEach(el=>{el.className='cst cst-'+st;el.title=cloudLabel();});document.querySelectorAll('.cst-txt').forEach(el=>el.textContent=cloudLabel());}
+function cloudQueue(){
+ if(!cloudOn()||!CLOUD.db&&CLOUD.st==='load')return;
+ CLOUD.dirty=true;if(!CLOUD.busy)setCloud('wait');
+ if(CLOUD.tm)return;
+ CLOUD.tm=setTimeout(()=>{CLOUD.tm=0;cloudPush();},Math.max(3000,30000-(Date.now()-CLOUD.last)));
+}
+// 大会やバトルの最中は、別の端末のデータに切りかえない
+const busyPlay=()=>!!(BT||NET.peer||W.want);
+async function cloudPush(){
+ if(!cloudOn()||!CLOUD.dirty||CLOUD.busy)return;
+ clearTimeout(CLOUD.tm);CLOUD.tm=0;CLOUD.busy=true;CLOUD.dirty=false;CLOUD.last=Date.now();setCloud('saving');
+ try{
+  const d=await cloudGet();
+  // 別の端末があとから保存していたら、そちらを読みこむ（古い端末で上書きしない）
+  if(d&&(Number(d.savedAt)||0)>CLOUD.base&&!busyPlay()){CLOUD.busy=false;adoptRemote(d);return;}
+  const at=S.savedAt||Date.now();
+  await timeout(cloudRef().set({v:1,state:JSON.stringify(S),savedAt:at,name:ACC.name,avatar:ACC.avatar,updatedAt:Date.now()}),15000);
+  CLOUD.base=Math.max(CLOUD.base,at);setCloud(CLOUD.dirty?'wait':'ok');
+ }catch(e){console.warn('cloud save',e);CLOUD.dirty=true;setCloud('ng');}
+ CLOUD.busy=false;
+ if(CLOUD.dirty&&!CLOUD.tm)CLOUD.tm=setTimeout(()=>{CLOUD.tm=0;cloudPush();},CLOUD.st==='ng'?30000:3000);
+}
+function adoptRemote(d){
+ const s=parseCloud(d);if(!s)return;
+ S=s;CLOUD.base=s.savedAt||0;CLOUD.dirty=false;clearTimeout(CLOUD.tm);CLOUD.tm=0;
+ try{localStorage.setItem(saveKey(),JSON.stringify(S));}catch(e){}
+ normalize();ranchSection='main';ranchTab=0;ranchPick=null;render();setCloud('ok');
+ toast('別の端末で遊んだデータを読みこみました');
+}
+async function cloudCheck(){
+ if(!cloudOn()||!CLOUD.db||CLOUD.busy||busyPlay()||Date.now()-CLOUD.chk<15000)return;
+ CLOUD.chk=Date.now();
+ try{const d=await cloudGet();if(d&&(Number(d.savedAt)||0)>CLOUD.base&&!CLOUD.busy&&!busyPlay())adoptRemote(d);}catch(e){}
+}
+function avIn(src,name){return `<span class="acc-ini">${esc(String(name||'?').slice(0,1))}</span>${src?`<img alt="" src="${esc(src)}" referrerpolicy="no-referrer" onerror="this.remove()">`:''}`;}
+const avTag=e=>e&&e.av?`<img class="ent-av" alt="" src="${esc(e.av)}" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">`:'';
+function accBtn(){if(!ACC)return '';return `<button data-a="acct" class="acc-btn" aria-label="アカウント：${esc(ACC.name)}"><span class="acc-av">${avIn(ACC.avatar,ACC.name)}<i class="cst cst-${CLOUD.st}" title="${esc(cloudLabel())}"></i></span><span class="acc-nm">${esc(ACC.name)}</span></button>`;}
 let toastT=0;
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200);}
-const monthLabel=w=>{const mi=L.monthIdx(w);return ((mi+2)%12+1)+'月 第'+(((Math.min(48,w)-1)%4)+1)+'週';};
+const monthLabel=w=>{const mi=L.monthIdx(w);return ((mi+2)%12+1)+'月 第'+(((w-1)%4)+1)+'週';};
 const seasonOf=w=>{const mo=(L.monthIdx(w)+2)%12+1;return mo>=3&&mo<=5?0:mo<=8&&mo>=6?1:mo>=9&&mo<=11?2:3;};
 
 /* ---------- モンスターの絵 ---------- */
@@ -1184,65 +1277,122 @@ function skillGoal(m){
  return `<div class="skill-goal"><span>${style.role}</span><b>${next?'次の固有技　'+next.move[0]:'固有技をすべて習得！'}</b>${next?`<small>${skillConditions(m,next.need)}</small>`:''}</div>`;
 }
 function gainList(g){const s=g.map((v,i)=>v?`<span class="${v<0?'neg':''}" style="background:${L.STC[i]}">${L.STN[i]} ${v>0?'+':''}${v}</span>`:'').join('');return s?`<div class="gains">${s}</div>`:'<p class="hint">能力は変わらなかった</p>';}
-function meter(lab,val,max,col,txt){const icon={'寿命':'life','疲労':'fatigue'}[lab];return `<div class="mt"><img src="assets/commands/${icon}.png" alt=""><span>${lab}</span><b>${txt}</b><i><u style="width:${Math.max(0,Math.min(100,val/max*100))}%;background:${col}"></u></i></div>`;}
+function meter(lab,val,max,col,txt){const icon={'寿命':'life','元気':'fatigue'}[lab];return `<div class="mt"><img src="assets/commands/${icon}.png" alt=""><span>${lab}</span><b>${txt}</b><i><u style="width:${Math.max(0,Math.min(100,val/max*100))}%;background:${col}"></u></i></div>`;}
 function rankTag(st){const t=L.total(st),r=L.rank(t);return `総合 <b>${t}</b> ランク<span class="rk grade-${r}">${r}</span>`;}
 
 /* ---------- 画面 ---------- */
+/* ---------- 契約獣の解放条件（倍率が高いほどむずかしい） ---------- */
+// 画面には条件をはっきり書かず、ほのめかす文だけを出す（本当の条件はここ）
+// ルナリス×1.2：誕生ワードに「クラウド」「ハッシュテイル」か自分のDiscordの名前を入れて育成完了
+// グレンヴァル×1.3：1体で技を11個ぜんぶ / フィニシア×1.3：図鑑の姿10個 / ガイレクス×1.4：能力S以上を2つで育成完了 / アストレオン×1.5：総合SSで育成完了
+const LUNA_WORDS=['クラウド','ハッシュテイル'];
+const toHira=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+function hasLunaWord(m){
+ const w=toHira(m.word);if(!w)return false;
+ const keys=[...LUNA_WORDS,m.b,cloudOn()?ACC.name:'',cloudOn()?ACC.username:''].map(toHira).map(x=>x.trim()).filter(x=>x&&x!=='ななし');
+ return keys.some(x=>w.includes(x));
+}
+const moveCount=m=>new Set(m.t||[]).size;
+const moveFull=m=>L.SP[m.s].t.length+2+L.styles[m.s].skills.length;   // 修行の技6＋進化の技2＋固有技3＝11
+const sCount=m=>(m.st||[]).filter(v=>v>=L.statLimits[6]).length;
+const formsFound=r=>Object.keys(r.discovered||{}).length;
+function noteMoves(m){
+ const r=S.achievements;if(!r||!m||!L.SP[m.s])return;
+ r.bestMoves=Math.max(r.bestMoves||0,moveCount(m));
+ if(moveCount(m)>=moveFull(m))r.allMoves=true;
+}
 function registerGrowth(m){
  const record=S.achievements||(S.achievements={species:[],best:0});
  if(!record.species.includes(m.s))record.species.push(m.s);
  record.bestWins=Math.max(record.bestWins||0,m.wins||0);
  record.best=Math.max(record.best,L.total(m.st));
+ record.bestS=Math.max(record.bestS||0,sCount(m));
+ if(hasLunaWord(m))record.luna=true;
+ noteMoves(m);
 }
+const GOALS={
+ luna:{ok:r=>!!r.luna},
+ moves:{ok:r=>!!r.allMoves},
+ forms:{ok:r=>formsFound(r)>=10},
+ twoS:{ok:r=>(r.bestS||0)>=2},
+ ss:{ok:r=>(r.best||0)>=L.totalLimits[7]}
+};
 function unlocked(sp){
- const r=S.achievements,c=sp.contract;
- if(!r||!c)return false;
- if(c.goal==='rebirth')return r.weeks>=192;
- if(c.goal==='tyrant')return (r.bestWins||0)>=5;
- if(c.goal==='weeks')return r.weeks>=96;
- if(c.goal==='rush')return r.bestRush>=3;
- return r.species.length>=6&&r.best>=L.totalLimits[6];
+ const r=S.achievements,c=sp.contract,g=c&&GOALS[c.goal];
+ return !!(r&&g&&g.ok(r));
+}
+function firstAvailable(id){
+ const sp=L.SP[id];
+ return !!sp?.contract&&unlocked(sp)&&!S.achievements.startedContracts.includes(id);
+}
+function randomContracts(){
+ return catalogOrder.filter(id=>L.SP[id].contract&&unlocked(L.SP[id])&&!firstAvailable(id));
 }
 function contractStatus(sp){
- if(unlocked(sp))return '契約解放済み';
+ if(unlocked(sp))return firstAvailable(L.SP.indexOf(sp))?'初回確定召喚が使えます':'ことばで召喚に出現中';
+ return 'まだ契約の時ではない';   // 進み具合は見せない
+}
+// 図鑑は種族IDと進化経路で保存。育成完了実績とは別に扱う。
+function discover(m){
+ if(!m||!L.SP[m.s])return;
+ const paths=S.achievements.discovered,ev=m.ev||[];
+ for(let i=0;i<=ev.length;i++)paths[m.s+':'+ev.slice(0,i).join('')]=true;
+}
+function knownForm(id,ev=[]){
  const r=S.achievements;
- if(sp.contract.goal==='rebirth')return '育成 '+Math.min(192,r.weeks)+' / 192週';
- if(sp.contract.goal==='tyrant')return '育成完了時の最多勝利 '+Math.min(5,r.bestWins||0)+' / 5勝';
- if(sp.contract.goal==='weeks')return '育成 '+Math.min(96,r.weeks)+' / 96週';
- if(sp.contract.goal==='rush')return '最高 '+Math.min(3,r.bestRush)+' / 3連';
- return '育成 '+Math.min(6,r.species.length)+' / 6種　最高総合 '+r.best+' / '+L.totalLimits[6];
+ return !!r.discovered[id+':'+ev.join('')]||(!ev.length&&unlocked(L.SP[id]));
 }
 function catalogArt(id){
- const sealed=L.SP[id].contract&&!unlocked(L.SP[id]);
+ const sealed=!knownForm(id);
  return '<span class="catalog-art'+(sealed?' silhouette':'')+'">'+monSVG({s:id})+'</span>';
 }
 let galleryFilter='all';
+// 図鑑番号とセーブ・対戦用の種族IDは別に管理する。
+const catalogGroup=sp=>sp.contract?2:sp.rare?1:0;
+const catalogOrder=L.SP.map((_,id)=>id).sort((a,b)=>catalogGroup(L.SP[a])-catalogGroup(L.SP[b])||a-b);
+const catalogNo=id=>String(catalogOrder.indexOf(id)+1).padStart(3,'0');
 function rosterCard(id){
  const sp=L.SP[id];
- return `<button class="roster-card" data-a="inspect" data-v="${id}" style="--tone:${palette[id]}"><span class="plate"><span class="folio">No. ${String(id+1).padStart(3,'0')}</span>${catalogArt(id)}</span><span class="caption"><span><small>${families[id]}</small><strong>${sp.n}</strong></span><span aria-hidden="true">↗</span></span></button>`;
+ return `<button class="roster-card" data-a="inspect" data-v="${id}" style="--tone:${palette[id]}"><span class="plate"><span class="folio">No. ${catalogNo(id)}</span>${catalogArt(id)}</span><span class="caption"><span><small>${families[id]}</small><strong>${sp.n}</strong></span><span aria-hidden="true"><i></i></span></span></button>`;
 }
 function vTitle(){
- const p=S.pl,active=p&&!p.fin,ordered=[0,1,10,9,5,3,2,4,6,7,8,14,15,16,11,12,17,18,13];
+ const p=S.pl,active=p&&!p.fin,ordered=catalogOrder;
  const ids=ordered.filter(id=>galleryFilter==='all'||(galleryFilter==='rare'?L.SP[id].rare:L.SP[id].contract));
  return `<div class="home">
- <header class="mast"><span class="wordmark"><img src="assets/slime.webp" alt="">ラキモン牧場</span><nav aria-label="牧場メニュー"><button data-a="gallery">図鑑</button><button data-a="box">ボックス <b>${S.box.length}</b></button></nav></header>
- <section class="hero"><div class="hero-copy"><p class="logotype" lang="en">RAKIMON RANCH</p><h1>ラキモン<span>牧場</span></h1><p class="hero-note">ことばから生まれる、きみの相棒。</p><button class="hero-cta" data-a="${active?'cont':'newgame'}">${active?'育成を再開する':'モンスターを育てる'} <span aria-hidden="true">→</span></button>${active?`<small>${esc(p.n)} ・ 第${p.week}週</small>`:''}</div><div class="hero-cast" aria-hidden="true"><img class="cast-dragon" src="assets/kira.webp" alt=""><img class="cast-wolf" src="assets/wolf.webp" alt=""><img class="cast-slime" src="assets/slime.webp" alt=""></div></section>
- <div class="home-body"><div class="portals"><button data-a="join"><span class="emblem" aria-hidden="true">🏆</span><span><strong>${W.st==='open'&&W.data?'参加中の大会へ':'大会に参加する'}</strong><small>大会番号でエントリー・観戦</small></span><i aria-hidden="true">→</i></button><button data-a="host"><span class="emblem" aria-hidden="true">🚩</span><span><strong>大会を開催する</strong><small>参加受付・トーナメント管理</small></span><i aria-hidden="true">→</i></button></div>
- <section class="gallery" id="bestiary"><div class="gallery-heading"><h2>モンスター図鑑</h2><div class="tabs">${[['all','すべて'],['rare','希少種'],['contract','契約種']].map(([key,label])=>`<button data-a="filter" data-v="${key}" aria-pressed="${key===galleryFilter}">${label}</button>`).join('')}</div></div><div class="shelf">${ids.map(rosterCard).join('')}</div><div class="shelf-nav"><span>${ids.length} 種</span><button data-a="slide" data-v="-1" aria-label="前のモンスター">←</button><button data-a="slide" data-v="1" aria-label="次のモンスター">→</button></div></section>
- <details class="guide"><summary>遊び方</summary><ol class="play-guide"><li><b>ことばで誕生</b>合言葉と好きなことばを入れて、相棒に名前をつけよう。</li><li><b>育てて進化</b>トレーニングと休養を選ぶ最大48週。伸ばした能力で2回の進化先が決まるよ。</li><li><b>大会で勝負</b>育てた相棒をボックスから選んで大会に登録。仲間と試合を応援しよう！</li></ol><a href="assets/rakimon-lp.jpg" target="_blank" rel="noopener">紹介ポスターを見る ↗</a></details>
+ <header class="farmbar"><div class="farm-width">
+ <span class="farm-brand"><img src="assets/slime.webp" alt="">ラキモン牧場</span>
+ <nav aria-label="牧場メニュー"><button data-a="helpHome"><span class="farm-help">?</span>遊び方</button><button data-a="gallery"><img alt="" src="assets/panels/journal.png">図鑑</button><button data-a="box"><img alt="" src="assets/home-box.webp">ボックス<b>${S.box.length}</b></button>${accBtn()}</nav></div></header>
+ <section class="meadow">
+ <img class="meadow-art" src="assets/home-banner.webp" alt="" fetchpriority="high">
+ <div class="meadow-copy"><h1><img alt="ラキモン牧場" src="assets/home-logo.webp" fetchpriority="high"></h1>
+ <p>${active?esc(p.n)+'　・　第'+p.week+'週':'ことばから生まれる、きみの相棒。'}</p>
+ <button class="raise-btn" data-a="${active?'cont':'newgame'}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 32 32" fill="currentColor"><ellipse cx="5" cy="13" rx="3.3" ry="4.7" transform="rotate(-23 5 13)"/><ellipse cx="12" cy="7" rx="3.4" ry="5"/><ellipse cx="21" cy="7" rx="3.4" ry="5"/><ellipse cx="27" cy="13" rx="3.3" ry="4.7" transform="rotate(23 27 13)"/><path d="M6 24Q6 20 12 15Q16 11 20 15Q28 22 26 26Q25 30 19 28Q16 27 13 28Q5 30 6 24Z"/></svg>${active?'育成を再開する':'モンスターを育てる'}<i></i></button>
+ </div></section>
+ <div class="farm-width home-content">
+ <div class="farm-events">
+ <button data-a="join"><img src="assets/home-cup.webp" alt=""><span><strong>${W.st==='open'&&W.data?'参加中の大会へ':'大会に参加する'}</strong><small>大会番号でエントリー・観戦</small></span><i></i></button>
+ <button data-a="host"><img src="assets/home-flag.webp" alt=""><span><strong>大会を開催する</strong><small>参加受付・トーナメント管理</small></span><i></i></button>
+ </div>
+ <button class="ranch-read" data-a="helpHome"><img src="assets/panels/journal.png" alt=""><span>遊び方ガイド<small>育成・進化・バトルのしくみ</small></span><b>読む　›</b></button>
+ <section class="gallery" id="bestiary"><div class="gallery-heading"><h2><img src="assets/panels/journal.png" alt="">モンスター図鑑 <small aria-label="解放済み">${ids.filter(id=>knownForm(id)).length} / ${ids.length}種</small></h2><div class="tabs">${[['all','すべて'],['rare','希少種'],['contract','契約種']].map(([key,label])=>`<button data-a="filter" data-v="${key}" aria-pressed="${key===galleryFilter}">${label}</button>`).join('')}</div><div class="farm-arrows">${ids.length>1?'<button data-a="slide" data-v="-1" aria-label="前のモンスター"><i></i></button><button data-a="slide" data-v="1" aria-label="次のモンスター"><i></i></button>':''}</div></div><div class="shelf">${ids.map(rosterCard).join('')}</div></section>
+
+
  ${active?'<button class="link" data-a="newgame">新しいモンスターを育てる</button>':''}${p?.fin?'<button class="link" data-a="showcode">直前に育てた子の大会用コード</button>':''}</div></div>`;
 }
 function starterChoices(){
- return `<fieldset class="starter-list"><legend>召喚方法</legend><label><input type="radio" name="starter" value="-1" checked><span><b>ことばで召喚</b><small>通常13種と希少種キラドラから誕生</small></span></label>${L.SP.map((sp,id)=>sp.contract?`<label class="${unlocked(sp)?'':'sealed'}"><input type="radio" name="starter" value="${id}" ${unlocked(sp)?'':'disabled'}>${catalogArt(id)}<span><b>${sp.n}　×${sp.contract.mult.toFixed(1)}</b><small>${sp.contract.rule} ・ ${contractStatus(sp)}</small></span></label>`:'').join('')}</fieldset>`;
+ const first=catalogOrder.filter(firstAvailable),pool=randomContracts();
+ const choices=first.map((id,i)=>`<label><input type="radio" name="starter" value="${id}" ${i===0?'checked':''}>${catalogArt(id)}<span><b>${L.SP[id].n}　初回確定</b><small>この契約獣を必ず召喚できます</small></span></label>`).join('');
+ const info=pool.length?'通常13種とキラドラ、契約種（'+pool.map(id=>L.SP[id].n).join('・')+'）から誕生':'通常13種と希少種キラドラから誕生';
+ return `<fieldset class="starter-list"><legend>召喚方法</legend>${choices}${first.length?'<p class="hint">初回確定は各種1回。「この子に決める」を押すまで何度でも生み直せます。育成開始後は「ことばで召喚」に加わります。</p>':''}<label><input type="radio" name="starter" value="-1" ${first.length?'':'checked'}><span><b>ことばで召喚</b><small>${info}</small></span></label>${catalogOrder.filter(id=>L.SP[id].contract&&!unlocked(L.SP[id])).map(id=>{const sp=L.SP[id];return `<label class="sealed"><input type="radio" name="starter" value="${id}" disabled>${catalogArt(id)}<span><b>${sp.n}　×${sp.contract.mult.toFixed(1)}</b><small>${sp.contract.rule}</small></span></label>`}).join('')}</fieldset>`;
 }
 
 function vBirth(){
  const c=S.cand;
  if(c)return `<div class="wrap"><div class="topbar"><button class="link" data-a="home">← タイトル</button></div><h2 class="pageh">モンスター誕生</h2>${candCard(c)}</div>`;
  return `<div class="wrap"><div class="topbar"><button class="link" data-a="home">← タイトル</button></div><h2 class="pageh">モンスター誕生</h2>
- <form class="card" id="bform">${starterChoices()}<label class="f" for="fb">ブリーダー名（あなたの名前）</label><input id="fb" type="text" maxlength="16" value="${esc(S.form.b)}" autocomplete="off">
+ <form class="card" id="bform">${starterChoices()}<label class="f" for="fb">ブリーダー名${cloudOn()?'（Discordの名前）':'（あなたの名前）'}</label><input id="fb" type="text" maxlength="16" value="${esc(cloudOn()?ACC.name:S.form.b)}" autocomplete="off"${cloudOn()?' readonly class="locked"':''}>
  <label class="f" for="fk">大会の合言葉</label><input id="fk" type="text" maxlength="20" value="${esc(S.form.kw)}" autocomplete="off"><p class="hint">主催者に教えてもらった合言葉。ちがうと大会に出られません。</p>
- <label class="f" for="fw">誕生ワード</label><input id="fw" type="text" maxlength="30" value="${esc(S.form.w)}" autocomplete="off"><p class="hint">好きなことばを入れてね。ことばでモンスターが変わります。気に入るまで何回でも生み直せます。</p>
+ <label class="f" for="fw">誕生ワード</label><input id="fw" type="text" maxlength="30" value="${esc(S.form.w)}" autocomplete="off"><p class="hint">好きなことばを入れてね。召喚方法が「ことばで召喚」なら種族も変わります。気に入るまで何回でも生み直せます。</p>
  <div class="row"><button class="btn pri big" type="submit">誕生させる</button></div></form></div>`;
 }
 function candCard(c){
@@ -1250,14 +1400,14 @@ function candCard(c){
  return `<div class="card born"><div class="reveal">${monSVG(c)}</div><h3>${esc(sp.n)}が生まれた！</h3>${sp.rare?'<p class="rare">レア！ めったに生まれない伝説の竜</p>':''}<p>${esc(sp.d)}</p>${styleNotes(c.s)}
  <dl class="facts"><div><dt>性格</dt><dd>${pe.n}<small>${pe.d}</small></dd></div><div><dt>性格補正</dt><dd>${natText(c)}<small>↑は×${L.NAT.up}、↓は×${L.NAT.down}で伸びる</small></dd></div><div><dt>成長タイプ</dt><dd>${L.PEAK[L.pkOf(c)]}<small>${['前半によく伸びる','中盤によく伸びる','後半によく伸びる'][L.pkOf(c)]}（ランダムで決まる）</small></dd></div><div><dt>寿命</dt><dd>${c.life}週</dd></div></dl>
  <div class="card" style="margin-top:12px">${statBars(c)}<p class="hint">各能力の横に現在のランクを表示。伸びやすさは★が多いほどよく伸びます（★5が最高）。</p></div>
- <label class="f" for="fn">名前をつけてね</label><input id="fn" type="text" maxlength="12" value="${esc(c.n)}" autocomplete="off">
+ ${firstAvailable(c.s)?'<p class="contract-note">初回確定召喚です。この子に決めると、次回からランダムで出現します。</p>':''}<label class="f" for="fn">名前をつけてね</label><input id="fn" type="text" maxlength="12" value="${esc(c.n)}" autocomplete="off">
  <div class="row"><button class="btn pri" data-a="decide">この子に決める</button><button class="btn" data-a="reroll">別のことばで生み直す</button></div></div>`;
 }
 /* ---------- 牧場画面（全画面の背景＋その上にUIを重ねる） ---------- */
 // 下のボタン欄は高さ固定。各メニューもここにボタンで出すので、能力欄の位置は動かない
 const ranchSections={main:['育成メニュー'],train:['トレーニング','通常','ハード'],exp:['修行'],spar:['練習試合'],rest:['お休み']};
 let ranchSection='main',ranchTab=0,ranchPick=null;
-function goalInfo(m){const st=(m.ev||[]).length;if(st<2)return {t:`第${st+1}進化`,left:Math.max(0,L.EVW[st]-m.week)};return {t:'育成完了',left:Math.max(0,49-m.week)};}
+function goalInfo(m){const st=(m.ev||[]).length;if(st<2)return {t:`第${st+1}進化`,left:Math.max(0,L.EVW[st]-m.week)};return {t:'育成完了',left:Math.max(0,m.life)};}
 // 調子（5段階）の表示。トレーニングと修行の伸びる量にかかる
 const MOODS=[{a:'↓',c:'#8a5cf0'},{a:'↘',c:'#4a8cff'},{a:'→',c:'#efac00'},{a:'↗',c:'#ff9a2e'},{a:'↑',c:'#ff5c93'}];
 function moodOf(m){const i=L.condOf(m),c=L.COND[i];return {i,n:c.n,mul:c.mul,a:MOODS[i].a,c:MOODS[i].c};}
@@ -1283,22 +1433,22 @@ function vRanch(){
  <div class="rs-fx" aria-hidden="true"></div>
  <div class="rs-hud">
   <header class="rs-top">
-   <div class="turn"><small>${monthLabel(m.week)}</small><div class="turn-num"><span>あと</span><b>${Math.max(0,49-m.week)}</b><span>週</span></div></div>
+   <div class="turn"><small>${monthLabel(m.week)}</small><div class="turn-num" title="寿命"><span>寿命あと</span><b>${Math.max(0,m.life)}</b><span>週</span></div></div>
    <div class="goal">
     <div class="goal-line"><span class="goal-tag">目標</span><span class="goal-text">${g.t}まで あと<b>${g.left}</b>週</span><button data-a="open-status">詳細</button></div>
-    <div class="hp-line"><span class="hp-lab">元気</span><span class="hp-bar" role="meter" aria-label="元気（疲労が少ないほど高い）" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${hp}"><i style="width:${100-hp}%"></i></span><span class="hp-val">${hp}</span><span class="mood" style="--mc:${md.c}" title="調子：トレーニングと修行の伸びる量 ×${md.mul}。失敗すると下がり、お休みで上がる">${md.a}${md.n}</span></div>
+    <div class="hp-line"><span class="hp-lab">元気</span><span class="hp-bar" role="meter" aria-label="元気" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${hp}"><i style="width:${100-hp}%"></i></span><span class="hp-val">${hp}</span><span class="mood" style="--mc:${md.c}" title="調子：トレーニングと修行の伸びる量 ×${md.mul}。失敗すると下がり、お休みで上がる">${md.a}${md.n}</span></div>
    </div>
   </header>
   <div class="rs-side">
    <div class="rs-chips">
     <button class="chip name-chip" data-a="open-status"><b>${esc(m.n)}</b><small>${esc(L.formName(m))}・${pe.n}</small></button>
-    <span class="chip"><img src="assets/commands/life.png" alt="">寿命<b>${Math.max(0,m.life)}</b>週</span>
    </div>
    <div class="rs-chips right">
     <button id="ranch-home" class="chip home-chip" data-a="home">タイトルへ</button>
+    <button id="ranch-book" class="chip home-chip" data-a="book"><img src="assets/panels/journal.png" alt="">図鑑</button>
     ${m.rushChain?`<div class="rush-tag"><b>覚醒ラッシュ</b><span>${m.rushChain}連　×1.8</span></div>`:''}
-    ${m.inj?'<b class="chip alert-chip">ケガ中・お休みで回復</b>':m.fat>=70?'<b class="chip alert-chip">疲れぎみ</b>':''}
-    ${m.life<49-m.week?'<b class="chip alert-chip">寿命に注意</b>':''}
+    ${m.inj?'<b class="chip alert-chip">ケガ中・お休みで回復</b>':m.fat>=70?'<b class="chip alert-chip">元気が少ない</b>':''}
+    ${m.life<=4?'<b class="chip alert-chip">寿命あとわずか</b>':''}
    </div>
   </div>
   <div class="rs-space"></div>
@@ -1330,8 +1480,8 @@ function trainPad(m){
  return dockBar(seg+info)+`<div class="tpad">${btns}</div>`;
 }
 function expPad(m){
- const ok=!m.inj&&m.week<=45&&m.fat<60;
- const note=ok?'<span class="dock-info-line">4週かかる・たまにケガをする</span>':`<span class="dock-info-line ng">${m.inj?'ケガ中はお休みしよう':m.week>45?'修行には残り4週が必要':'元気が41以上で行ける'}</span>`;
+ const ok=!m.inj&&m.life>=4&&m.fat<60;
+ const note=ok?'<span class="dock-info-line">4週かかる・たまにケガをする</span>':`<span class="dock-info-line ng">${m.inj?'ケガ中はお休みしよう':m.life<4?'修行には寿命が4週以上必要':'元気が41以上で行ける'}</span>`;
  const btns=[1,2,3].map(i=>{
   const left=L.SP[m.s].t.filter((t,j)=>t[7]===i&&!m.t.includes(j)).length,on=ranchPick===i;
   return `<button class="tbtn place${on?' on':''}" data-a="pick-exp" data-v="${i}" style="--accent:${L.BR[i-1].c}" ${ok?'':'disabled'}><span class="tcirc">${popIcon(7+i)}${on?'<i class="go">決定</i>':''}</span><b>${L.PL[i].n}</b><small>${L.PL[i].d}${left?`・技${left}`:''}</small></button>`;
@@ -1367,7 +1517,7 @@ function eventIcon(q){
  if(q.k==='event')return ({'流れ星をみた':13,'村のお祭り':14,'かぜをひいた':'commands/fatigue','旅の師匠があらわれた':'panels/journal','金のエサを拾った':0,'夜中にいたずら':12,'いい夢をみた':'commands/rest','大雨がつづいた':'commands/stress','野生のモンスターと友だちに':11})[q.ev.n]??14;
  if(q.k==='train')return ({rush:13,great:13,ok:'commands/train',fail:'commands/fatigue',zuru:12})[q.out.tr.res]??13;
  if(q.k==='msg')return ({'ケガをした！':'commands/fatigue','契約解放！':14,'固有技を習得！':'panels/magic'})[q.t]??14;
- return ({food:7,rest:'commands/rest',exp:7+(q.out?.arg||1),spar:q.out?.sp?.won?13:'commands/spar',evo:'panels/bloom',tree:'panels/bloom',done:13,confirm:'panels/journal',trainpick:'commands/train',exppick:'commands/travel'})[q.k]??14;
+ return ({food:7,rest:'commands/rest',exp:7+(q.out?.arg||1),spar:q.out?.sp?.won?13:'commands/spar',evo:'panels/bloom',tree:'panels/bloom',book:'panels/journal',species:'panels/journal',done:13,confirm:'panels/journal',trainpick:'commands/train',exppick:'commands/travel'})[q.k]??14;
 }
 function actionArt(b){
  const {a,v}=b.dataset;
@@ -1378,7 +1528,7 @@ function actionArt(b){
 function drawRanchDock(focus=false){
  const dock=$('#ranch-dock');if(!dock)return;
  const q=S.queue[0],scr=dock.closest('.ranch-screen'),card=$('#rs-event'),bubble=$('#rs-bubble');
- $('#ranch-home').disabled=Boolean(q);
+ $('#ranch-home').disabled=Boolean(q);$('#ranch-book').hidden=Boolean(q);
  const mode=q?'event':ranchSection==='main'?'main':'sub';
  if(scr)scr.dataset.mode=mode;dock.className='ranch-dock is-'+mode;
  setPreview(null);
@@ -1474,10 +1624,10 @@ function vStatus(){
  const locked=L.SP[m.s].t.map((mv,i)=>known.includes(i)?'':moveRow(m,mv,false)).filter(Boolean);
  const info=[['性格',`${pe.n}<small>${pe.d}</small>`],['性格補正',natText(m)],['成長タイプ',`${L.PEAK[L.pkOf(m)]}<small>${L.growthTag(L.pkOf(m),m.week)}</small>`],['寿命',`${Math.max(0,m.life)}週`],['調子',`${moodOf(m).n}<small>トレーニング・修行の伸びる量 ×${moodOf(m).mul}</small>`],['練習試合',`${m.wins}勝 ${m.losses}敗`]];
  return `<div class="status-page">
- <header class="sp-head"><button class="sp-back" data-a="cont">← 牧場へもどる</button><h2>ステータス</h2><span class="sp-week">第${m.week}週 / 48</span></header>
+ <header class="sp-head"><button class="sp-back" data-a="cont">← 牧場へもどる</button><h2>ステータス</h2><span class="sp-week">第${m.week}週 ・ 寿命あと${Math.max(0,m.life)}週</span></header>
  <div class="sp-grid">
   <section class="sp-card sp-portrait" aria-label="プロフィール">
-   <div class="sp-namebar"><span class="sp-no">No.${String(m.s+1).padStart(3,'0')}</span><b>${esc(m.n)}</b>${gradeBadge(L.rank(t),'mini')}</div>
+   <div class="sp-namebar"><span class="sp-no">No.${catalogNo(m.s)}</span><b>${esc(m.n)}</b>${gradeBadge(L.rank(t),'mini')}</div>
    <div class="sp-art">${monSVG(m)}</div>
    <p class="sp-form">${esc(L.formName(m))}<small>${families[m.s]}・${esc(style.role)}</small></p>
    <div class="sp-memo"><p>${esc(m.b)}が ことば「${esc(m.word||'')}」で 呼び出した。</p><p class="sp-trait">${esc(traitOf(m))}</p></div>
@@ -1517,7 +1667,7 @@ function vBox(){
 function vFinish(){
  const m=(S.sel&&boxM(S.sel))||S.pl,sp=L.SP[m.s],pe=L.PE[m.p],code=L.toCode(m);
  return `<div class="wrap"><div class="topbar">${S.sel?'<button class="link" data-a="box">← 保存したモンスター</button>':'<button class="link" data-a="home">← タイトル</button>'}</div><h2 class="pageh">${S.sel?esc(m.n)+'の大会用コード':'育成完了！'}</h2>
- ${!S.sel&&m.newContracts?.length?`<section class="contract-reward"><b>契約解放　${m.newContracts.map(esc).join('・')}</b><p>次の育成から召喚方法で選べます。</p></section>`:''}
+ ${!S.sel&&m.newContracts?.length?`<section class="contract-reward"><b>契約解放　${m.newContracts.map(esc).join('・')}</b><p>初回は各種1回、確定で召喚できます。育成開始後はランダムで出現します。</p></section>`:''}
  <div class="card fin"><div class="finmon">${monSVG(m)}</div><h3>${esc(m.n)}<small>${esc(m.b)}の${esc(L.formName(m))}・${pe.n}${m.life<=0?'・寿命で育成終了':''}</small></h3>${statBars(m,false)}<p class="total">${rankTag(m.st)}</p><h3 style="font-size:18px;text-align:left;margin:14px 0 8px">覚えた技</h3>${techList(m,true)}</div>
  <div class="card"><h3>大会用コード</h3><p class="hint">このコードを主催者に送ってね。合言葉「${esc(m.kw)}」の大会に出られます。</p><textarea id="code" class="code" readonly rows="4">${esc(code)}</textarea>
  <div class="row"><button class="btn pri" data-a="copy" data-t="#code">コピー</button><a class="btn grass" href="https://line.me/R/msg/text/?${encodeURIComponent(code)}" target="_blank" rel="noopener">LINEで送る</a></div></div>
@@ -1529,7 +1679,7 @@ function guideText(){const H=S.host;if(H.guide!=null)return H.guide;const u=H.ne
 2. 合言葉「${H.kw||'（未設定）'}」を入れてモンスターを誕生させる（何体育ててもOK）
 `+(H.net&&H.room?`3. 育て終わったら「大会に参加する」→ 大会番号「${H.room}」を入れて、出す子を選ぶ${u?'\n参加用リンク：'+u:''}`:'3. 育て終わったら、出したい子の大会用コードを主催者に送る')+`
 育成は20分くらい。運まかせなので、誰でも優勝できます！`;}
-function entryRows(es){return `<table class="etab"><tbody>${es.map((e,i)=>`<tr><td class="mini">${monSVG(e)}</td><td><b>${esc(e.n)}</b><small>${esc(e.b)}・${esc(L.formName(e))}${e.pid?'・ネット参加':''}</small></td><td class="n">${L.total(e.st)}<small>ランク${L.rank(L.total(e.st))}</small></td><td><button class="xbtn" data-a="delent" data-v="${i}" aria-label="${esc(e.n)}を外す">×</button></td></tr>`).join('')}</tbody></table>`;}
+function entryRows(es){return `<table class="etab"><tbody>${es.map((e,i)=>`<tr><td class="mini">${monSVG(e)}</td><td><b>${esc(e.n)}</b><small>${avTag(e)}${esc(e.b)}・${esc(L.formName(e))}${e.pid?'・ネット参加':''}</small></td><td class="n">${L.total(e.st)}<small>ランク${L.rank(L.total(e.st))}</small></td><td><button class="xbtn" data-a="delent" data-v="${i}" aria-label="${esc(e.n)}を外す">×</button></td></tr>`).join('')}</tbody></table>`;}
 function vHost(){
  const H=S.host,n=H.entries.length;
  const u=H.room?joinUrl(H.room):'',mine=(S.box||[]).filter(x=>!H.kw||L.kwh(x.m.kw)===L.kwh(H.kw)).sort((a,b)=>L.total(b.m.st)-L.total(a.m.st));
@@ -1554,7 +1704,7 @@ function vHost(){
 }
 let ENS=null,MEID=null;
 const ent=id=>(ENS||S.host.entries).find(e=>e.i===id);
-function side(id,w){const e=ent(id);if(!e)return `<div class="mside"><span></span><div class="who"><b>…</b><small>待ち</small></div><span></span></div>`;const st=w==null?'':w===id?'won':'lose';return `<div class="mside ${st}${MEID&&id===MEID?' me':''}">${monSVG(e)}<div class="who"><b>${esc(e.n)}</b><small>${esc(e.b)}・${esc(L.formName(e))}</small></div><span class="w">${st==='won'?'勝':''}</span></div>`;}
+function side(id,w){const e=ent(id);if(!e)return `<div class="mside"><span></span><div class="who"><b>…</b><small>待ち</small></div><span></span></div>`;const st=w==null?'':w===id?'won':'lose';return `<div class="mside ${st}${MEID&&id===MEID?' me':''}">${monSVG(e)}<div class="who"><b>${esc(e.n)}</b><small>${avTag(e)}${esc(e.b)}・${esc(L.formName(e))}</small></div><span class="w">${st==='won'?'勝':''}</span></div>`;}
 const reasonTxt=r=>!r?'':r.r==='ko'?`KO（${Math.floor(r.d)}秒）`:r.r==='time'?'時間切れ判定':'コイントス決着';
 function mcard(mt,cur){return `<div class="mcard ${cur?'cur':''}">${side(mt.a,mt.w)}${side(mt.b,mt.w)}${mt.res?`<div class="mres">${reasonTxt(mt.res)}</div>`:''}</div>`;}
 function vTour(){
@@ -1567,13 +1717,13 @@ function vTour(){
  else top=champ(T);
  return `<div class="wrap wide"><div class="topbar"><button class="link" data-a="ask-backhost">← 登録にもどる</button><span class="sub">試合 ${done}/${all.length}</span></div><h2 class="pageh">${esc(H.name)}</h2>${H.net?`<p class="jstat">大会番号 <b>${esc(H.room)}</b><span id="netst" class="netst ${NET.st==='open'?'on':NET.st==='err'?'ng':''}">${esc(netStatusText())}</span></p>`:''}${top}<div class="rounds">${cols}</div><p class="foot"><button class="link" data-a="ask-redraw">組み合わせを引き直す</button></p></div>`;
 }
-const vsHTML=(a,b)=>`<div class="vs"><div><div class="pic">${monSVG(a)}</div><b>${esc(a.n)}</b><small>${esc(a.b)}</small></div><span class="x">VS</span><div><div class="pic">${monSVG(b)}</div><b>${esc(b.n)}</b><small>${esc(b.b)}</small></div></div>`;
+const vsHTML=(a,b)=>`<div class="vs"><div><div class="pic">${monSVG(a)}</div><b>${esc(a.n)}</b><small>${avTag(a)}${esc(a.b)}</small></div><span class="x">VS</span><div><div class="pic">${monSVG(b)}</div><b>${esc(b.n)}</b><small>${avTag(b)}${esc(b.b)}</small></div></div>`;
 function roundsHTML(T,curM){
  return T.rounds.map((rd,r)=>{const real=rd.filter(m=>!m.bye),byes=rd.filter(m=>m.bye);return `<div class="rcol"><h3>${L.roundName(T,r)}</h3>${byes.length?`<p class="seeds">シード：${byes.map(m=>esc(ent(m.a)?.n)).join('、')}</p>`:''}${real.map(m=>mcard(m,m===curM)).join('')}</div>`;}).join('')+(T.third?`<div class="rcol"><h3>3位決定戦</h3>${mcard(T.third,T.third===curM)}</div>`:'');
 }
 function champ(T,watch){
  const rk=L.ranking(T),w=ent(rk[0]?.id);if(!w)return '';
- return `<section class="champ"><div class="big">${monSVG(w)}</div><div><p class="k">優勝</p><h3>${esc(w.n)}</h3><p class="k">${esc(w.b)}の${esc(L.formName(w))}</p><ol class="rank">${rk.slice(0,8).map(r=>{const e=ent(r.id);return `<li><span class="p">${r.p}</span><span>${esc(e?.n)}（${esc(e?.b)}）</span></li>`;}).join('')}</ol>${watch?'':'<button class="btn" data-a="copyres">結果をコピー</button>'}</div></section>`;
+ return `<section class="champ"><div class="big">${monSVG(w)}</div><div><p class="k">優勝</p><h3>${esc(w.n)}</h3><p class="k">${avTag(w)}${esc(w.b)}の${esc(L.formName(w))}</p><ol class="rank">${rk.slice(0,8).map(r=>{const e=ent(r.id);return `<li><span class="p">${r.p}</span><span>${esc(e?.n)}（${esc(e?.b)}）</span></li>`;}).join('')}</ol>${watch?'':'<button class="btn" data-a="copyres">結果をコピー</button>'}</div></section>`;
 }
 function resultsText(){const T=S.host.tour,rk=L.ranking(T);return `【${S.host.name} 結果】\n`+rk.map(r=>{const e=ent(r.id);return `${r.p}：${e?.n}（${e?.b}・${e?L.formName(e):''}）`;}).join('\n');}
 
@@ -1581,34 +1731,37 @@ function resultsText(){const T=S.host.tour,rk=L.ranking(T);return `【${S.host.n
 function mBody(q){
  const m=S.pl;
  switch(q.k){
- case 'trainpick':{const sp=L.SP[m.s];const it=(t,i)=>`<button data-a="do-train" data-v="${i}"><b>${t.n}</b><small>${t.h?`${L.STN[t.m]}↑↑ ${L.STN[t.s]}↑ ${L.STN[t.x]}↓・疲れやすい`:`${L.STN[t.m]}↑`}・${L.BR[L.brOf(t.m)].n}タイプ向き</small><em>★${aptN(L.apt(m,t.m))}</em></button>`;
+ case 'trainpick':{const sp=L.SP[m.s];const it=(t,i)=>`<button data-a="do-train" data-v="${i}"><b>${t.n}</b><small>${t.h?`${L.STN[t.m]}↑↑ ${L.STN[t.s]}↑ ${L.STN[t.x]}↓・元気が減りやすい`:`${L.STN[t.m]}↑`}・${L.BR[L.brOf(t.m)].n}タイプ向き</small><em>★${aptN(L.apt(m,t.m))}</em></button>`;
   return `<h2>トレーニング</h2><p class="hint">右の★はのびやすさ。${L.growthTag(L.pkOf(m),m.week)}</p><div class="pick"><h4>ふつう</h4>${L.TR.map((t,i)=>t.h?'':it(t,i)).join('')}<h4>ハード（2つ伸びて1つ下がる）</h4>${L.TR.map((t,i)=>t.h?it(t,i):'').join('')}</div><div class="row"><button class="btn" data-a="mclose">やめる</button></div>`;}
  case 'exppick':{const sp=L.SP[m.s];return `<h2>修行に出す（4週）</h2><p class="hint">2つの能力が大きく伸びて、その場所の技を覚えるかも。たまにケガをします。</p><div class="pick">${[1,2,3].map(i=>{const left=sp.t.filter((x,j)=>x[7]===i&&!m.t.includes(j)).length;return `<button data-a="do-exp" data-v="${i}"><b>${L.PL[i].n}</b><small>${L.PL[i].d}が伸びる・${L.BR[i-1].n}タイプ向き</small><em>${left?'技 '+left:'技なし'}</em></button>`;}).join('')}</div><div class="row"><button class="btn" data-a="mclose">やめる</button></div>`;}
  case 'train':{const r=q.out.tr,t=L.TR[q.out.arg],big={rush:r.chain===1?'覚醒ラッシュ突入！':'覚醒ラッシュ '+r.chain+'連！',great:'大成功！',ok:'成功',fail:'失敗',zuru:'サボった！'}[r.res];
   return `<div class="res res-${r.res}"><p class="kick">${t.n}${r.dream?'・いい夢のおかげ！':''}</p><h2>${big} ${r.mul?`<small>×${r.mul.toFixed(1)}</small>`:''}</h2>${r.ended?'<p class="training-odds">ラッシュ終了</p>':''}${gainList(r.gain)}${r.dc<0?`<p class="training-odds">調子が下がった（${r.cond!=null?L.COND[r.cond].n:moodOf(m).n}）</p>`:''}<div class="row"><button class="btn pri" data-a="mnext">つぎへ</button></div></div>`;}
- case 'rest':return `<h2>休養</h2><p>${q.out.forced?'ケガが治るまで休ませた。':'ゆっくり休んだ。'}疲労 ${q.out.rs.df}${q.out.rs.dc>0?`、調子が上がった（${moodOf(m).n}）`:q.out.rs.dc===0?'、調子は絶好調のまま':''}</p><div class="row"><button class="btn pri" data-a="mnext">つぎへ</button></div>`;
+ case 'rest':return `<h2>休養</h2><p>${q.out.forced?'ケガが治るまで休ませた。':'ゆっくり休んだ。'}元気 +${-q.out.rs.df}${q.out.rs.dc>0?`、調子が上がった（${moodOf(m).n}）`:q.out.rs.dc===0?'、調子は絶好調のまま':''}</p><div class="row"><button class="btn pri" data-a="mnext">つぎへ</button></div>`;
  case 'exp':{const x=q.out.ex,sp=L.SP[m.s];return `<h2>${L.PL[q.out.arg].n}から帰ってきた</h2>${gainList(x.gain)}${x.learned>=0?`<p class="react">技「${esc(sp.t[x.learned][0])}」を覚えた！</p>`:'<p>新しい技は覚えられなかった…</p>'}<div class="row"><button class="btn pri" data-a="mnext">つぎへ</button></div>`;}
  case 'spar':{const x=q.out.sp;return `<h2>練習試合 ${x.won?'勝利！':'負け…'}</h2>${x.won?gainList(x.gain):''}<p>${x.won?'自信がついた！':'くやしい…'}</p><div class="row"><button class="btn pri" data-a="mnext">つぎへ</button></div>`;}
  case 'evo':{const e=q.e,b=L.BR[e.b],bef=Object.assign({},m,{ev:m.ev.slice(0,e.stage)}),aft=Object.assign({},m,{ev:m.ev.slice(0,e.stage+1)});
   return `<p class="kick">第${e.stage+1}進化</p><h2>進化した！</h2><div class="evo"><div class="from">${monSVG(bef)}<small>${esc(e.from)}</small></div><span class="arw">→</span><div class="to">${monSVG(aft)}<small>${esc(e.to)}</small></div></div><p class="react"><span style="color:${b.c}">${b.n}タイプ</span>に進化！ ${b.d}をたくさん伸ばしたから。</p>${gainList(e.gain)}<p>${b.d}がこれから伸びやすくなった。技「${esc(L.EVT[e.tech-6][0])}」を覚えた！</p><div class="row"><button class="btn pri" data-a="mnext">つぎへ</button></div>`;}
- case 'tree':{const ev=m.ev||[],base={s:m.s,h:m.h,e:m.e,ev:[]};const nd=(o,on,cls,col)=>`<div class="tn ${cls} ${on?'on':'off'}"${col?` style="border-color:${col}"`:''}>${monSVG(o)}<small>${esc(L.formName(o))}</small></div>`;
-  return `<h2>進化の系統図</h2><p class="hint">第16週と第32週の終わりに、それまで一番伸ばしたタイプへ進化します。剛＝ちから・まもり、知＝かしこさ・めいちゅう、速＝すばやさ・たいりょく。</p><div class="tree">${nd(base,true,'root')}${L.BR.map((b,i)=>`<div class="tcol"><span class="tlab" style="background:${b.c}">${b.n}</span>${nd({s:m.s,h:m.h,e:m.e,ev:[i]},ev[0]===i,'s1',b.c)}${[0,1,2].map(j=>nd({s:m.s,h:m.h,e:m.e,ev:[i,j]},ev[0]===i&&ev[1]===j,'s2',L.BR[j].c)).join('')}</div>`).join('')}</div><div class="row"><button class="btn pri" data-a="mclose">とじる</button></div>`;}
+ case 'tree':{const ev=m.ev||[],base={s:m.s,h:m.h,e:m.e,ev:[]};const nd=(o,on,cls,col)=>`<div class="tn ${cls} ${on?'on':'off'}${knownForm(o.s,o.ev)?'':' silhouette'}"${col?` style="border-color:${col}"`:''}>${monSVG(o)}<small>${esc(L.formName(o))}</small></div>`;
+  return `<h2>進化の系統図</h2><p class="hint">進化した姿は図鑑に記録されます。第16週と第32週の終わりに、それまで一番伸ばしたタイプへ進化します。剛＝ちから・まもり、知＝かしこさ・めいちゅう、速＝すばやさ・たいりょく。</p><div class="tree">${nd(base,true,'root')}${L.BR.map((b,i)=>`<div class="tcol"><span class="tlab" style="background:${b.c}">${b.n}</span>${nd({s:m.s,h:m.h,e:m.e,ev:[i]},ev[0]===i,'s1',b.c)}${[0,1,2].map(j=>nd({s:m.s,h:m.h,e:m.e,ev:[i,j]},ev[0]===i&&ev[1]===j,'s2',L.BR[j].c)).join('')}</div>`).join('')}</div><div class="row"><button class="btn pri" data-a="mclose">とじる</button></div>`;}
  case 'event':return `<p class="kick">できごと</p><h2>${esc(q.ev.n)}</h2><p class="react">${esc(q.ev.msg)}</p><div class="row"><button class="btn pri" data-a="mnext">つぎへ</button></div>`;
  case 'food':return `<p class="kick">${monthLabel(m.week).split(' ')[0]}のエサ</p><h2>今月のエサをえらぶ</h2><div class="pick">${q.opts.map(i=>`<button data-a="eat" data-v="${i}"><b>${L.FD[i].n}</b><small>${L.FD[i].d}</small></button>`).join('')}</div>`;
  case 'msg':return `<h2>${esc(q.t)}</h2><p class="react">${esc(q.msg)}</p><div class="row"><button class="btn pri" data-a="mnext">つぎへ</button></div>`;
- case 'done':return `<h2>${q.early?'寿命がつきた…':'1年間おつかれさま！'}</h2><p>${q.early?esc(m.n)+'はここで育成終了。今の能力で大会に出られます。':esc(m.n)+'の育成が終わりました。大会用のコードを作ろう！'}</p><div class="row"><button class="btn pri big" data-a="finish">大会用のコードを作る</button></div>`;
- case 'species':{const sp=L.SP[q.id];return `<div class="specimen" style="--tone:${palette[q.id]}">${catalogArt(q.id)}</div><p class="kick">${families[q.id]}</p><h2>${sp.n}</h2><p>${sp.d}</p>${styleNotes(q.id)}${sp.contract?`<p class="contract-note">初期能力 ×${sp.contract.mult.toFixed(1)}<br>${sp.contract.rule}<br><b>${contractStatus(sp)}</b></p>`:sp.rare?'<p class="contract-note">ことば召喚で約2.9％の確率で出現</p>':''}<button class="btn" data-a="mclose">図鑑に戻る</button>`;}
+ case 'done':return `<h2>育成完了！</h2><p>${esc(m.n)}は寿命をまっとうしました。第${m.week-1}週まで育てたよ。大会用のコードを作ろう！</p><div class="row"><button class="btn pri big" data-a="finish">大会用のコードを作る</button></div>`;
+ case 'acct':return `<h2>アカウント</h2><div class="acc-card"><span class="acc-av big">${avIn(ACC.avatar,ACC.name)}</span><div><b>${esc(ACC.name)}</b><small>${ACC.test?'ローカル確認用のテストアカウント':'クラウドハッシュテイル校でログイン中'}</small></div></div><p class="acc-cloud"><i class="cst cst-${CLOUD.st}"></i><span class="cst-txt">${esc(cloudLabel())}</span></p><p class="hint">${ACC.test?'テスト用なので、データはこの端末だけに保存されます。':'育てたモンスターはアカウントに保存されます。PCとスマホなど、ほかの端末でもハッシュテイル校にログインすれば続きから遊べます。2つの端末で同時に遊ぶと、あとから保存したほうが残ります。'}</p><div class="row">${ACC.test?'':'<button class="btn" data-a="acctSave">今すぐ保存</button>'}<a class="btn" href="${SCHOOL}home.html" target="_blank" rel="noopener">ハッシュテイル校を開く</a><button class="btn pri" data-a="mclose">とじる</button></div>`;
+ case 'book':return `<h2>モンスター図鑑</h2><p class="hint">解放済み ${catalogOrder.filter(id=>knownForm(id)).length} / ${catalogOrder.length}種</p><div class="field-book">${catalogOrder.map(rosterCard).join('')}</div><div class="row"><button class="btn pri" data-a="mclose">育成に戻る</button></div>`;
+ case 'species':{const sp=L.SP[q.id];return `<div class="specimen" style="--tone:${palette[q.id]}">${catalogArt(q.id)}</div><p class="kick">${families[q.id]}</p><h2>${sp.n}</h2><p>${sp.d}</p>${!knownForm(q.id)&&!sp.contract?'<p class="contract-note">この種族の育成を始めると、姿が解放されます。</p>':''}${styleNotes(q.id)}${sp.contract?`<p class="contract-note">初期能力 ×${sp.contract.mult.toFixed(1)}<br>${sp.contract.rule}<br><b>${contractStatus(sp)}</b></p>`:sp.rare?'<p class="contract-note">ことば召喚で約2.9％の確率で出現</p>':''}<div class="row"><button class="btn" data-a="mclose">図鑑に戻る</button></div>`;}
  case 'confirm':return `<h2>${esc(q.t)}</h2><p>${esc(q.msg)}</p><div class="row"><button class="btn pri" data-a="cyes" data-v="${q.yes}">${esc(q.yl)}</button><button class="btn" data-a="mclose">やめる</button></div>`;
  }
  return '';
 }
 function renderModal(){if(S.view==='ranch'){modal.hidden=true;modal.innerHTML='';drawRanchDock();return;}const q=S.queue[0];if(!q){modal.hidden=true;modal.innerHTML='';return;}modal.hidden=false;modal.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">${mBody(q)}</div>`;const f=modal.querySelector('.sheet button,.sheet .btn');if(f)f.focus({preventScroll:true});}
 function render(){
+ if(!ACC)S.view='gate';
  const v=S.view;
  if((v==='ranch'||v==='status')&&!S.pl)S.view='title';
  if(v==='finish'&&!((S.sel&&boxM(S.sel))||S.pl)){S.sel=null;S.view='title';}
  if(v==='tour'&&!S.host.tour)S.view='host';
- const h={title:vTitle,birth:vBirth,ranch:vRanch,status:vStatus,finish:vFinish,box:vBox,join:vJoin,host:vHost,tour:vTour}[S.view]||vTitle;
+ const h={gate:vGate,title:vTitle,birth:vBirth,ranch:vRanch,status:vStatus,finish:vFinish,box:vBox,join:vJoin,host:vHost,tour:vTour}[S.view]||vTitle;
  const keepHc=$('#hc')?.value;
  app.dataset.view=S.view;app.innerHTML=h();if(keepHc){const el=$('#hc');if(el)el.value=keepHc;}renderModal();save();netSync();
 }
@@ -1626,11 +1779,13 @@ function doAct(a,arg){
  else if(out.rs)q.push({k:'rest',out});
  else if(out.ex)q.push({k:'exp',out});
  else if(out.sp)q.push({k:'spar',out});
- if(out.hurt)q.push({k:'msg',t:'ケガをした！',msg:'2週間は休養しかできません。疲れをためすぎないように。'});
+ if(out.hurt)q.push({k:'msg',t:'ケガをした！',msg:'2週間は休養しかできません。元気が少ないときは休ませよう。'});
+ if(out.evo)discover(m);
  if(out.evo)out.evo.forEach(e=>q.push({k:'evo',e}));
  if(out.ev)q.push({k:'event',ev:out.ev});
  if(out.learned.length)q.push(skillMessage(m,out.learned));
- for(const sp of locked.filter(unlocked))q.push({k:'msg',t:'契約解放！',msg:sp.n+'と契約できるようになりました。次の召喚から選べます。'});
+ noteMoves(m);
+ for(const sp of locked.filter(unlocked))q.push({k:'msg',t:'契約解放！',msg:sp.n+'と契約できるようになりました。初回は確定召喚！ 育成開始後は「ことばで召喚」に加わります。'});
  if(out.done)q.push({k:'done',early:m.life<=0});
  else if(L.needFood(m))q.push({k:'food',opts:L.foodChoices(Math.random)});
  S.queue.shift();S.queue.push(...q);render();
@@ -1687,7 +1842,7 @@ function confetti(n){const cs=['#ff5a4e','#ffcf3f','#3f9f45','#3f7fff','#8a57f0'
 function openBattle(A,B,res,o){
  if(BT){clearInterval(BT.iv);(BT.tm||[]).forEach(clearTimeout);}
  arena.hidden=false;ac();
- const hb=(m,i)=>`<div class="hpb hp${i}"><div class="nm">${esc(m.n)}<small>${esc(m.b)}</small></div><div class="hpbar"><i class="lag" id="hl${i}"></i><i class="cur" id="hp${i}"></i></div><div class="gs"><span>ガッツ</span><span class="gbar"><i id="gb${i}" style="width:30%"></i></span><b id="g${i}">30</b></div></div>`;
+ const hb=(m,i)=>`<div class="hpb hp${i}"><div class="nm">${esc(m.n)}<small>${avTag(m)}${esc(m.b)}</small></div><div class="hpbar"><i class="lag" id="hl${i}"></i><i class="cur" id="hp${i}"></i></div><div class="gs"><span>ガッツ</span><span class="gbar"><i id="gb${i}" style="width:30%"></i></span><b id="g${i}">30</b></div></div>`;
  arena.innerHTML=`<div class="ar-box" role="dialog" aria-modal="true" aria-label="バトル"><div class="ar-head"><span class="ar-title">${esc(o.title||'')}</span><span class="ar-tm" id="atm">60</span></div><div class="ar-hp">${hb(A,0)}${hb(B,1)}</div>
  <div class="stage" id="stage" style="--gap:${GAP[2]}">${arenaSVG()}<div class="ftr f0" id="ft0"><div class="spr">${monSVG(A)}</div></div><div class="ftr f1" id="ft1"><div class="spr">${monSVG(B)}</div></div><div class="dist" id="adist">中距離</div><div class="flash" id="aflash"></div></div>
  <div class="ar-log" id="alog" aria-live="polite"></div>
@@ -1802,7 +1957,7 @@ const ROOMCH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newRoom=()=>Array.from({length:5},()=>ROOMCH[Math.floor(Math.random()*ROOMCH.length)]).join('');
 const normRoom=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
 const hostId=r=>'rakimon-ranch-'+r.toLowerCase();
-const myPid=()=>S.pid||(S.pid=Date.now().toString(36)+Math.random().toString(36).slice(2,8));
+const myPid=()=>cloudOn()?'u_'+ACC.id:(S.pid||(S.pid=Date.now().toString(36)+Math.random().toString(36).slice(2,8)));
 function joinUrl(r){try{if(!/^https?:$/.test(location.protocol)||/claude/.test(location.hostname))return '';return location.origin+location.pathname+'?room='+r;}catch(e){return '';}}
 
 /* 主催者側 */
@@ -1829,7 +1984,7 @@ async function hostOpen(){
   hostKill(false);NET.st='err';NET.msg='受付を始められませんでした（'+(t||'不明なエラー')+'）';if(S.view==='host')render();});
 }
 function hostKill(off){clearTimeout(NET.tm);const p=NET.peer;NET.peer=null;for(const x of NET.conns.values())try{x.c.close();}catch(e){}NET.conns.clear();if(p)try{p.destroy();}catch(e){}NET.last='';if(off){S.host.net=false;NET.st='off';NET.msg='';}}
-function pubEnt(e){const o={};for(const k of ['b','n','s','h','e','p','st','t','l','f','w','r','i','ev'])if(e[k]!==undefined)o[k]=e[k];return o;}
+function pubEnt(e){const o={};for(const k of ['b','n','s','h','e','p','st','t','l','f','w','r','i','ev','av'])if(e[k]!==undefined)o[k]=e[k];return o;}
 function netBase(){const H=S.host;return {t:'st',name:H.name,kw:H.kw,open:!H.tour,entries:H.entries.map(pubEnt),tour:H.tour};}
 function sendSt(x,base){const me=x.pid&&S.host.entries.find(e=>e.pid===x.pid);try{x.c.send(Object.assign({},base,{mine:me?me.i:null}));}catch(e){}}
 function netSync(){if(!NET.peer||!NET.conns.size)return;const base=netBase(),js=JSON.stringify(base);if(js===NET.last)return;NET.last=js;for(const x of NET.conns.values())if(x.pid)sendSt(x,base);}
@@ -1843,6 +1998,8 @@ function hostMsg(c,d){
   if(H.tour){c.send({t:'ng',msg:'もう大会が始まっています'});return;}
   if(H.kw&&o.k!==L.kwh(H.kw)){c.send({t:'ng',msg:`合言葉がちがいます（この大会は「${H.kw}」）`});return;}
   if(H.entries.some(e=>e.pid!==x.pid&&(e.i===o.i||e.code===o.code))){c.send({t:'ng',msg:'同じモンスターがもう登録されています'});return;}
+  const ac=d.acc&&typeof d.acc==='object'?d.acc:null;
+  if(ac){const nm=String(ac.name||'').trim().slice(0,16);if(nm)o.b=nm;const av=okAv(ac.av);if(av)o.av=av;}
   o.pid=x.pid;const k=H.entries.findIndex(e=>e.pid===x.pid);
   if(k>=0)H.entries[k]=o;else H.entries.push(o);
   S.hmsg=`${o.n}（${o.b}）がエントリーしました`;c.send({t:'ok',n:o.n});
@@ -1889,7 +2046,7 @@ function cleanEnt(o){try{
  if(!Array.isArray(o.st)||o.st.length!==6||!o.st.every(v=>Number.isFinite(v)&&v>=0&&v<=999))return null;
  if(!Array.isArray(o.t)||!o.t.length||o.t.length>20||!o.t.every(i=>Number.isInteger(i)&&L.techOf(s,i)))return null;
  const ev=Array.isArray(o.ev)?o.ev.filter(b=>b===0||b===1||b===2).slice(0,2):[];
- return {b:String(o.b??'ななし').slice(0,16),n:String(o.n??L.SP[s].n).slice(0,12),s,h:Math.abs(+o.h||0)%360,e:Math.abs(+o.e||0)%3,p:Number.isInteger(o.p)?o.p:undefined,st:o.st.slice(),t:o.t.slice(),l:fnum(o.l),f:fnum(o.f),w:fnum(o.w),i:String(o.i??'').slice(0,40),ev};
+ return {b:String(o.b??'ななし').slice(0,16),n:String(o.n??L.SP[s].n).slice(0,12),s,h:Math.abs(+o.h||0)%360,e:Math.abs(+o.e||0)%3,p:Number.isInteger(o.p)?o.p:undefined,st:o.st.slice(),t:o.t.slice(),l:fnum(o.l),f:fnum(o.f),w:fnum(o.w),i:String(o.i??'').slice(0,40),ev,av:okAv(o.av)||undefined};
 }catch(e){return null;}}
 function joinMsg(d){
  if(!d||typeof d!=='object')return;
@@ -1924,9 +2081,9 @@ function vJoin(){
  try{
   if(!T){
    const kh=D.kw?L.kwh(D.kw):null,okk=m=>!kh||L.kwh(m.kw)===kh,list=(S.box||[]).slice().sort((a,b)=>(okk(b.m)-okk(a.m))||L.total(b.m.st)-L.total(a.m.st));
-   if(me&&!W.pick)body+=`<section class="card"><h3>エントリー中</h3><table class="etab"><tbody><tr class="me"><td class="mini">${monSVG(me)}</td><td><b>${esc(me.n)}</b><small>${esc(me.b)}・${esc(L.formName(me))}</small></td><td class="n">${L.total(me.st)}<small>ランク${L.rank(L.total(me.st))}</small></td></tr></tbody></table><div class="row"><button class="btn" data-a="jpick" ${W.busy||!on?'disabled':''}>ほかの子に変える</button><button class="btn" data-a="jdrop" ${W.busy||!on?'disabled':''}>エントリーをやめる</button></div><p class="hint">大会が始まるまでは変えられます。</p></section>`;
+   if(me&&!W.pick)body+=`<section class="card"><h3>エントリー中</h3><table class="etab"><tbody><tr class="me"><td class="mini">${monSVG(me)}</td><td><b>${esc(me.n)}</b><small>${avTag(me)}${esc(me.b)}・${esc(L.formName(me))}</small></td><td class="n">${L.total(me.st)}<small>ランク${L.rank(L.total(me.st))}</small></td></tr></tbody></table><div class="row"><button class="btn" data-a="jpick" ${W.busy||!on?'disabled':''}>ほかの子に変える</button><button class="btn" data-a="jdrop" ${W.busy||!on?'disabled':''}>エントリーをやめる</button></div><p class="hint">大会が始まるまでは変えられます。</p></section>`;
    else body+=`<section class="card"><h3>出場する子を選ぶ</h3>${list.length?`<table class="etab"><tbody>${list.map(x=>{const m=x.m,ok=okk(m);return `<tr><td class="mini">${monSVG(m)}</td><td><b>${esc(m.n)}</b><small>${esc(L.formName(m))}</small></td><td class="n">${L.total(m.st)}<small>ランク${L.rank(L.total(m.st))}</small></td><td class="pkb">${ok?`<button class="btn pri sm" data-a="jent" data-v="${x.id}" ${W.busy||!on?'disabled':''}>この子で出る</button>`:`<small>合言葉ちがい<br>「${esc(m.kw)}」</small>`}</td></tr>`;}).join('')}</tbody></table>`:'<p class="empty">まだ育て終わった子がいません。育て終わると、ここから選べます。</p>'}<div class="row">${me?'<button class="btn" data-a="jnopick">やめる</button>':''}<button class="btn" data-a="newgame">モンスターを育てる</button></div>${D.kw?`<p class="hint">この大会の合言葉は「${esc(D.kw)}」。同じ合言葉で育てた子だけ出られます。</p>`:''}</section>`;
-   body+=`<section class="card"><h3>エントリーした子<span class="cnt">${D.entries.length}体</span></h3>${D.entries.length?`<table class="etab"><tbody>${D.entries.map(e=>`<tr class="${e.i===W.mine?'me':''}"><td class="mini">${monSVG(e)}</td><td><b>${esc(e.n)}</b><small>${esc(e.b)}・${esc(L.formName(e))}</small></td><td class="n">${L.total(e.st)}<small>ランク${L.rank(L.total(e.st))}</small></td></tr>`).join('')}</tbody></table>`:'<p class="empty">まだ誰もいません。</p>'}</section>`;
+   body+=`<section class="card"><h3>エントリーした子<span class="cnt">${D.entries.length}体</span></h3>${D.entries.length?`<table class="etab"><tbody>${D.entries.map(e=>`<tr class="${e.i===W.mine?'me':''}"><td class="mini">${monSVG(e)}</td><td><b>${esc(e.n)}</b><small>${avTag(e)}${esc(e.b)}・${esc(L.formName(e))}</small></td><td class="n">${L.total(e.st)}<small>ランク${L.rank(L.total(e.st))}</small></td></tr>`).join('')}</tbody></table>`:'<p class="empty">まだ誰もいません。</p>'}</section>`;
   }else{
    const curM=nx?L.getMatch(T,nx):null;
    if(curM){const a=ent(curM.a),b=ent(curM.b);if(a&&b)body+=`<section class="card"><p class="sub">つぎの試合・${L.roundName(T,nx.r)}</p>${vsHTML(a,b)}<p class="hint" style="text-align:center">主催者が試合を始めると、この画面で観戦できます。</p></section>`;}
@@ -1945,9 +2102,10 @@ const A={
  'pick-exp':b=>{const i=Number(b.dataset.v);if(S.view!=='ranch'||S.queue.length||![1,2,3].includes(i)||b.disabled)return;if(ranchPick===i){doAct('exp',i);return;}ranchPick=i;drawRanchDock();},
  'open-status':()=>{if(!S.pl||(S.view==='ranch'&&S.queue.length))return;go('status');},
  'ranch-tab':b=>{if(S.view!=='ranch'||S.queue.length)return;const i=Number(b.dataset.v);if(!Number.isInteger(i)||i<0||i>=ranchSections[ranchSection].length-1)return;ranchTab=i;ranchPick=null;drawRanchDock('tab');},
+ helpHome:()=>window.openRanchGuide(),
  gallery:()=>document.querySelector('#bestiary')?.scrollIntoView({behavior:'smooth'}),
  filter:b=>{galleryFilter=b.dataset.v;render();document.querySelector('.tabs [aria-pressed=true]')?.focus({preventScroll:true});},
- slide:b=>{const shelf=document.querySelector('.shelf');shelf.scrollBy({left:Number(b.dataset.v)*(shelf.clientWidth+16),behavior:'smooth'});},
+ slide:b=>{const shelf=document.querySelector('.shelf'),step=shelf.children[1].offsetLeft-shelf.children[0].offsetLeft;const end=shelf.scrollWidth-shelf.clientWidth,dir=Number(b.dataset.v);shelf.scrollTo({left:dir>0&&shelf.scrollLeft>=end-2?0:dir<0&&shelf.scrollLeft<2?end:shelf.scrollLeft+dir*step,behavior:'smooth'});},
  inspect:b=>{S.queue.unshift({k:'species',id:Number(b.dataset.v)});renderModal();},
  home:()=>go('title'),
  cont:()=>go('ranch'),
@@ -1958,19 +2116,27 @@ const A={
  jleave:()=>joinLeave(),
  jpick:()=>{W.pick=true;render();},
  jnopick:()=>{W.pick=false;render();},
- jent:b=>{const m=boxM(b.dataset.v);if(!m)return;if(!jsend({t:'entry',pid:myPid(),code:L.toCode(m)})){toast('いまは主催者とつながっていません');return;}W.busy=true;render();},
+ jent:b=>{const m=boxM(b.dataset.v);if(!m)return;if(!jsend({t:'entry',pid:myPid(),code:L.toCode(m),acc:cloudOn()?{name:ACC.name,av:ACC.avatar}:null})){toast('いまは主催者とつながっていません');return;}W.busy=true;render();},
  jdrop:()=>{if(!jsend({t:'leave',pid:myPid()})){toast('いまは主催者とつながっていません');return;}W.busy=true;render();},
  netopen:()=>hostOpen(),
  netclose:()=>{hostKill(true);render();},
  addmine:()=>{const H=S.host,m=boxM($('#hbox')?.value);if(!m)return;const o=L.fromCode(L.toCode(m));if(H.entries.some(e=>e.i===o.i||e.code===o.code)){S.hmsg=o.n+'はもう登録されています';render();return;}H.entries.push(o);H.tour=null;S.hmsg=o.n+'を登録しました';render();},
  boxcode:b=>{S.sel=b.dataset.v;go('finish');},
  boxdel:b=>{const m=boxM(b.dataset.v);if(m)ask('削除する？',`${m.n}（${L.formName(m)}）を保存リストから消します。もとに戻せません。`,'bdel:'+b.dataset.v,'削除する');},
+ acct:()=>{if(!ACC)return;S.queue.unshift({k:'acct'});renderModal();},
+ acctSave:()=>{if(!cloudOn())return;CLOUD.dirty=true;cloudPush().then(()=>toast(CLOUD.st==='ok'?'クラウドに保存しました':'保存できませんでした。ネットを確認してね'));},
+ gateRetry:()=>{if(readAcc())boot();else toast('まだログインできていません。ハッシュテイル校でログインしてから押してね');},
+ gateTest:()=>{try{sessionStorage.setItem('rakimon-test','1');}catch(e){}boot();},
  newgame:()=>{if(S.pl&&!S.pl.fin){ask('新しく育てる？','いま育てているモンスターのデータは消えます。','newgo','新しく育てる');return;}S.cand=null;go('birth');},
  host:()=>go(S.host.tour?'tour':'host'),
  reroll:()=>{S.cand=null;S.form.w='';render();},
- decide:()=>{const c=S.cand;if(!c)return;c.n=(($('#fn')?.value||'').trim()||L.SP[c.s].n).slice(0,12);S.pl=c;S.cand=null;S.queue=[{k:'food',opts:L.foodChoices(Math.random)}];go('ranch');},
+ decide:()=>{const c=S.cand;if(!c)return;
+  if(firstAvailable(c.s))S.achievements.startedContracts.push(c.s);
+  discover(c);
+  c.n=(($('#fn')?.value||'').trim()||L.SP[c.s].n).slice(0,12);S.pl=c;S.cand=null;S.queue=[{k:'food',opts:L.foodChoices(Math.random)}];go('ranch');},
  'm-train':()=>{S.queue.unshift({k:'trainpick'});renderModal();},
  'm-exp':()=>{S.queue.unshift({k:'exppick'});renderModal();},
+ book:()=>{if(S.view==='ranch'&&!S.queue.length){S.queue.unshift({k:'book'});renderModal();}},
  'm-tree':()=>{S.queue.unshift({k:'tree'});renderModal();},
  'do-train':b=>doAct('train',+b.dataset.v),
  'do-exp':b=>doAct('exp',+b.dataset.v),
@@ -2019,8 +2185,8 @@ document.addEventListener('submit',e=>{
  const b=$('#fb').value.trim(),kw=$('#fk').value.trim(),w=$('#fw').value.trim();S.form={b,kw,w};
  if(!b||!kw||!w){toast('名前・合言葉・誕生ワードをぜんぶ入れてね');return;}
  const id=Number(e.target.elements.starter.value);
- if(id!==-1&&!unlocked(L.SP[id]||{}))return;
- S.cand=L.birth(w,kw,b,id);render();
+ if(id!==-1&&!firstAvailable(id))return;
+ S.cand=L.birth(w,kw,b,id,randomContracts());render();
 });
 document.addEventListener('input',e=>{
  const id=e.target.id,v=e.target.value;
@@ -2029,11 +2195,10 @@ document.addEventListener('input',e=>{
  else if(id==='jr'){const n=normRoom(v);if(n!==v)e.target.value=n;}
  else if(id==='hg'){S.host.guide=v;save();}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='jr'){e.preventDefault();joinRoom(e.target.value);return;}if(e.key==='Escape'){if(BT){bclose();return;}const q=S.queue[0];if(S.view==='status'&&!q){go('ranch');return;}if(S.view==='ranch'&&!q&&ranchPick!=null){ranchPick=null;drawRanchDock(true);return;}if(S.view==='ranch'&&!q&&ranchSection!=='main'){ranchSection='main';ranchTab=0;ranchPick=null;drawRanchDock(true);return;}if(q&&(q.k==='trainpick'||q.k==='exppick'||q.k==='confirm'||q.k==='species'||q.k==='tree')){S.queue.shift();render();}}});
+document.addEventListener('keydown',e=>{if(document.querySelector('#ranchBook[open]'))return;if(e.key==='Enter'&&e.target.id==='jr'){e.preventDefault();joinRoom(e.target.value);return;}if(e.key==='Escape'){if(BT){bclose();return;}const q=S.queue[0];if(S.view==='status'&&!q){go('ranch');return;}if(S.view==='ranch'&&!q&&ranchPick!=null){ranchPick=null;drawRanchDock(true);return;}if(S.view==='ranch'&&!q&&ranchSection!=='main'){ranchSection='main';ranchTab=0;ranchPick=null;drawRanchDock(true);return;}if(q&&(q.k==='trainpick'||q.k==='exppick'||q.k==='confirm'||q.k==='species'||q.k==='book'||q.k==='tree')){S.queue.shift();render();}}});
 
-function start(data){
- S=(data&&data.state&&data.state.host)?data.state:(load()||fresh());
- S.queue=(S.queue||[]).filter(q=>q.k!=='_'&&q.k!=='trainpick'&&q.k!=='exppick'&&q.k!=='confirm'&&q.k!=='tree');
+function normalize(){
+ S.queue=(S.queue||[]).filter(q=>q.k!=='_'&&q.k!=='trainpick'&&q.k!=='exppick'&&q.k!=='confirm'&&q.k!=='book'&&q.k!=='species'&&q.k!=='tree'&&q.k!=='acct');
  if(S.sound==null)S.sound=true;
  if(!Array.isArray(S.box))S.box=[];
  for(const m of [S.pl,S.cand,...S.box.map(x=>x.m)])if(m){m.ev=m.ev||[];m.base=m.base||m.st.slice();m.apu=m.apu||[0,0,0,0,0,0];if(!Array.isArray(m.nat))m.nat=L.natFor(m);if(!Number.isInteger(m.cond))m.cond=(m.str||0)>=70?0:(m.str||0)>=55?1:2;delete m.str;L.learnSkills(m);}
@@ -2041,17 +2206,89 @@ function start(data){
  if(!Number.isFinite(record.weeks)){
   const history=S.box.map(item=>item.m).filter(Boolean);
   if(S.pl&&!history.some(m=>m.bid&&m.bid===S.pl.bid))history.push(S.pl);
-  record.weeks=history.reduce((sum,m)=>sum+Math.min(48,Math.max(0,m.week-1)),0);
+  record.weeks=history.reduce((sum,m)=>sum+Math.max(0,m.week-1),0);
  }
  record.bestRush=Math.max(record.bestRush||0,S.pl?.rushChain||0);
  for(const item of S.box)if(item.m)registerGrowth(item.m);
+ record.discovered=record.discovered||{};
+ for(const s of record.species)discover({s});
+ for(const item of S.box)discover(item.m);
+ discover(S.pl);
+ noteMoves(S.pl);
  if(S.pl&&S.pl.fin)keep(S.pl);
+ // 旧セーブの育成実績・育成中の個体を引き継ぐ。誕生候補はまだ育成前。
+ record.startedContracts=[...new Set([...(record.startedContracts||[]),...record.species,S.pl?.s].filter(id=>L.SP[id]?.contract))];
+ if(cloudOn())S.form.b=ACC.name;
+ if(S.view==='gate')S.view='title';
+ lastJs=bareJs();
+}
+function vGate(){
+ const loading=!!ACC;
+ return `<div class="home gate-page"><header class="farmbar"><div class="farm-width"><span class="farm-brand"><img src="assets/slime.webp" alt="">ラキモン牧場</span><nav><button data-a="helpHome"><span class="farm-help">?</span>遊び方</button></nav></div></header>
+ <section class="card gate-card"><img class="gate-logo" alt="ラキモン牧場" src="assets/home-logo.webp">
+ ${loading?'<p class="gate-load"><i></i>牧場を読みこんでいます…</p>':`<h2>ハッシュテイル校の<wbr>アカウントで遊ぼう</h2>
+ <p>ラキモン牧場は、クラウドハッシュテイル校にログインしている人が遊べるゲームです。育てたモンスターはアカウントに保存されるので、PCでもスマホでも続きから遊べます。</p>
+ <a class="btn pri gate-login" href="${SCHOOL}login.html" target="_blank" rel="noopener">ハッシュテイル校でログイン</a>
+ <p class="hint">ログインできたら、このページにもどってね。自動で牧場が開きます。</p>
+ <button class="btn gate-sub" data-a="gateRetry">ログインしたのに進まないとき</button>
+ ${isLocal?'<button class="btn gate-sub" data-a="gateTest">ローカル確認用：テストで入る（この端末だけに保存）</button>':''}`}
+ </section></div>`;
+}
+let booting=false,booted=false;
+async function boot(){
+ if(booting)return;booting=true;
+ ACC=readAcc();
+ S=fresh();S.view='gate';
+ if(!ACC){render();booting=false;return;}
+ let s=null;
+ if(!cloudOn()){setCloud('off');s=load();}
+ else{
+  CLOUD.st='load';app.dataset.view='gate';app.innerHTML=vGate();
+  const local=load();let d=null,ok=false;
+  try{d=await cloudGet();ok=true;}catch(e){console.warn('cloud load',e);}
+  const remote=parseCloud(d);
+  s=remote&&(!local||(remote.savedAt||0)>=(local.savedAt||0))?remote:local;
+  let moved=false;
+  if(!s&&ok&&!d){const old=readSave(KEY);if(old){s=old;moved=true;}}   // ログイン前にこの端末で育てたデータを引きつぐ
+  CLOUD.base=Math.max(Number(d&&d.savedAt)||0,ok?0:(local&&local.savedAt)||0);
+  S=s||fresh();normalize();
+  if(moved)S.savedAt=Date.now();
+  try{localStorage.setItem(saveKey(),JSON.stringify(S));}catch(e){}   // この端末にも控えを置く
+  if(!ok){setCloud('ng');toast('クラウドにつながりませんでした。この端末のデータで続けます');}
+  else if(s&&s!==remote){setCloud('wait');CLOUD.dirty=true;}
+  else setCloud('ok');
+  if(moved){try{localStorage.removeItem(KEY);}catch(e){}toast('この端末で育てたデータをアカウントに引きつぎました');}
+  booting=false;afterBoot();
+  if(CLOUD.dirty)cloudPush();
+  return;
+ }
+ S=s||fresh();normalize();booting=false;afterBoot();
+}
+function afterBoot(){
+ const first=!booted;booted=true;
  let qr='';try{qr=normRoom(new URLSearchParams(location.search).get('room'));}catch(e){}
  if(qr.length===5){S.join={room:qr};S.view='join';}
  render();
+ if(!first)return;
  if(S.view==='join'&&S.join&&S.join.room)joinRoom(S.join.room);
  if(S.host.net&&S.host.room)hostOpen();
 }
+function start(data){
+ if(data&&data.state&&data.state.host){ACC=readAcc();if(ACC){S=data.state;normalize();afterBoot();return;}}
+ boot();
+}
+// ログインの変化（別のタブでログイン・ログアウト）を見はる
+window.addEventListener('storage',e=>{
+ if(e.key!==SESSION_KEY&&e.key!==null)return;
+ const a=readAcc();
+ if(!ACC){if(a)boot();return;}
+ if(ACC.test)return;
+ if(!a||a.id!==ACC.id){cloudPush();setTimeout(()=>location.reload(),800);return;}
+ if(a.name!==ACC.name||a.avatar!==ACC.avatar){ACC=a;S.form.b=a.name;if(S.view==='title'||S.view==='birth')render();}
+});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')cloudPush();else if(!ACC){if(readAcc())boot();}else cloudCheck();});
+window.addEventListener('focus',()=>{if(!ACC){if(readAcc())boot();}else cloudCheck();});
+window.addEventListener('pagehide',()=>cloudPush());
 try{window.claude?.hot?.snapshot?.(()=>({state:S}));}catch(e){}
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});
 }
