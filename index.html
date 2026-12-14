@@ -1613,7 +1613,9 @@ const gradeBadge=(g,cls='',tt='ランク'+g)=>`<span class="gbadge grade-${g} ${
 const APT_STARS={S:5,A:4,B:3,C:2,D:1,E:0};
 const aptN=g=>APT_STARS[g]??2;
 const aptStars=(g,cls='')=>`<span class="apt-st apt-${g} ${cls}" title="伸びやすさ ★${aptN(g)}（伸びる量 ×${L.GR[g]}）" aria-label="伸びやすさ 星${aptN(g)}">${'★'.repeat(aptN(g))}<i>${'★'.repeat(5-aptN(g))}</i></span>`;
-function statBars(m,apt=true){return `<div class="stats">${m.st.map((v,i)=>`<div class="st row-${L.natKind(m,i)||'none'}"><span class="sn">${L.STN[i]}${natTag(m,i)}</span><span class="ap grade-${L.statRank(v)}" title="能力ランク">${L.statRank(v)}</span><span class="bar"><i style="width:${Math.min(100,v/5)}%;background:${L.STC[i]}"></i></span><b class="sv">${v}</b></div>`).join('')}</div>${apt?`<p class="apt-key">伸びやすさ（能力順）　${m.st.map((_,i)=>'★'+aptN(L.apt(m,i))).join(' ・ ')}${m.nat?`　／　性格補正 ${natText(m)}`:''}</p>`:''}`;}
+// 上限未満では短いバーにも未達部分を残す。
+function statWidth(v){return v>=999?'100%':'min('+Math.max(0,v)*100/999+'%, calc(100% - 3px))';}
+function statBars(m,apt=true){return `<div class="stats">${m.st.map((v,i)=>`<div class="st row-${L.natKind(m,i)||'none'}"><span class="sn">${L.STN[i]}${natTag(m,i)}</span><span class="ap grade-${L.statRank(v)}" title="能力ランク">${L.statRank(v)}</span><span class="bar"><i style="width:${statWidth(v)};background:${L.STC[i]}"></i></span><b class="sv">${v}</b></div>`).join('')}</div>${apt?`<p class="apt-key">伸びやすさ（能力順）　${m.st.map((_,i)=>'★'+aptN(L.apt(m,i))).join(' ・ ')}${m.nat?`　／　性格補正 ${natText(m)}`:''}</p>`:''}`;}
 function skillConditions(m,need){
  return L.skillProgress(m,need).map(c=>c.label+' '+Math.min(c.current,c.target)+' / '+c.target).join(' ＋ ');
 }
@@ -1960,7 +1962,7 @@ function abilityPanel(m){
  return `<section class="ranch-panel ability-panel"><header class="panel-heading"><h3>能力</h3><div class="rank-chip"><span class="rank-label">総合</span><b>${total}</b>${gradeBadge(L.rank(total),'total')}</div></header>
  <div class="ability-grid">${m.st.map((value,i)=>{const k=L.natKind(m,i),a=L.apt(m,i);return `<div class="ability-tile${k?' tile-'+k:''}" style="--accent:${L.STC[i]}">
  ${panelIcon(statArt[i])}<span class="ability-label">${L.STN[i]}${natTag(m,i)}</span>${gradeBadge(L.statRank(value))}
- <strong>${value}</strong><span class="ability-track"><i style="width:${Math.min(100,value/5)}%"></i></span>
+ <strong>${value}</strong><span class="ability-track"><i style="width:${statWidth(value)}"></i></span>
  <span class="ability-foot"><span title="伸びやすさ">伸び<b class="apt-${a}">★${aptN(a)}</b></span>${k?`<span class="nat-${k}" title="性格補正">性格${k==='up'?'↑':'↓'}</span>`:''}</span></div>`;}).join('')}</div>
  <p class="apt-key">右の大きい文字＝能力ランク ／ 伸び＝その能力の伸びやすさ（★5が最高） ／ 性格補正 ${natText(m)}（↑×${L.NAT.up}・↓×${L.NAT.down}）</p><details class="grade-guide"><summary>能力・総合ランクの基準</summary><table><thead><tr><th>ランク</th><th>各能力</th><th>総合</th></tr></thead><tbody>${L.grades.map((g,i)=>`<tr><th>${gradeBadge(g,'mini')}</th><td>${L.statLimits[i]}〜</td><td>${L.totalLimits[i]}〜</td></tr>`).reverse().join('')}</tbody></table></details></section>`;
 }
