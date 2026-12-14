@@ -645,7 +645,7 @@ input.locked{background:#eef5f7;color:#3e5b6e;cursor:default}
 .result-slot .rs-event{position:absolute;bottom:0;left:50%;transform:translateX(-50%);max-height:max(165px,calc(100dvh - 390px));margin:0 0 10px}
 .rs-event:has(.growth-result){padding:5px 7px;border-width:2px;width:min(100%,490px)}
 .deltas{display:flex;justify-content:center;gap:5px}
-.delta{display:grid;grid-template-columns:auto 1fr;grid-template-rows:17px 30px;align-items:center;column-gap:6px;min-width:0;flex:1;max-width:190px;border-radius:11px;padding:0 8px;background:linear-gradient(105deg,color-mix(in srgb,var(--stat) 16%,white),white);border:1px solid color-mix(in srgb,var(--stat) 46%,white);text-align:left}
+.delta{display:grid;grid-template-columns:auto auto;justify-content:center;grid-template-rows:17px 30px;align-items:center;column-gap:6px;min-width:0;flex:1;max-width:190px;border-radius:11px;padding:0 8px;background:linear-gradient(105deg,color-mix(in srgb,var(--stat) 16%,white),white);border:1px solid color-mix(in srgb,var(--stat) 46%,white);text-align:center}
 .delta img{grid-row:1/3;width:39px;height:39px;object-fit:contain}
 .delta span{font-size:13px;font-weight:900;color:#154357;white-space:nowrap}
 .delta strong{font:1000 29px/1 var(--display);color:color-mix(in srgb,var(--stat) 72%,#102337);letter-spacing:-.02em}
@@ -673,5 +673,5 @@ input.locked{background:#eef5f7;color:#3e5b6e;cursor:default}
  .result-caption{font-size:11px}.rs-side{height:39px}
 }
 @media(max-width:350px){.deltas:has(> :nth-child(3)) .delta{grid-template-columns:1fr;text-align:center}.deltas:has(> :nth-child(3)) img{display:none}}
-@media(prefers-reduced-motion:no-preference){.delta strong{animation:gain-in .35s ease-out;transform-origin:left center}@keyframes gain-in{from{opacity:.3;transform:scale(.78)}65%{transform:scale(1.09)}to{transform:scale(1)}}}
+@media(prefers-reduced-motion:no-preference){.delta strong{animation:gain-in .35s ease-out;transform-origin:center}@keyframes gain-in{from{opacity:.3;transform:scale(.78)}65%{transform:scale(1.09)}to{transform:scale(1)}}}
 
