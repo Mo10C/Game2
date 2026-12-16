@@ -1713,6 +1713,32 @@ function catalogArt(id){
  const sealed=!knownForm(id);
  return '<span class="catalog-art'+(sealed?' silhouette':'')+'">'+monSVG({s:id})+'</span>';
 }
+const evolutionPaths=L.BR.flatMap((_,i)=>[[i],...L.BR.map((_,j)=>[i,j])]);
+function evolutionCount(id){
+ return evolutionPaths.filter(ev=>knownForm(id,ev)).length;
+}
+function evolutionAlbum(id){
+ const count=evolutionCount(id);
+ const tile=ev=>{
+  const open=knownForm(id,ev),o={s:id,ev},route=ev.map(i=>L.BR[i].n).join(' → ');
+  const name=open?esc(L.formName(o)):'未解放';
+  return `<button type="button" class="evo-tile" style="--route:${L.BR[ev[ev.length-1]].c}" ${open?'data-a="zoomEvolution"':'disabled'} aria-label="${route}　${name}"><span class="evo-route">${route}</span><span aria-hidden="true" class="catalog-art${open?'':' silhouette'}">${monSVG(o)}</span><span class="evo-name">${name}</span></button>`;
+ };
+ return `<section class="evo-album"><div class="evo-title"><h3>分岐進化</h3><span>解放済み ${count} / ${evolutionPaths.length}</span></div>
+ <p>${count?'解放した姿をタップすると拡大できます。':'進化すると、その姿がここに記録されます。'}</p>
+ <h4>第2形態</h4><div class="evo-grid">${L.BR.map((_,i)=>tile([i])).join('')}</div>
+ <h4>第3形態</h4>${L.BR.map((b,i)=>`<div class="evo-lane" style="--branch:${b.c}"><strong>${b.n}からの進化</strong><div class="evo-grid">${L.BR.map((_,j)=>tile([i,j])).join('')}</div></div>`).join('')}
+ <dialog class="evo-zoom" aria-label="進化した姿"><div></div><form method="dialog"><button class="btn pri">一覧に戻る</button></form></dialog></section>`;
+}
+function zoomEvolution(button){
+ const dialog=button.closest('.evo-album').querySelector('.evo-zoom');
+ const art=button.cloneNode(true);
+ art.removeAttribute('data-a');
+ const preview=dialog.firstElementChild;
+ preview.style.setProperty('--route',art.style.getPropertyValue('--route'));
+ preview.replaceChildren(...art.childNodes);
+ dialog.showModal();
+}
 let galleryFilter='all';
 // 図鑑番号とセーブ・対戦用の種族IDは別に管理する。
 const catalogGroup=sp=>sp.contract?2:sp.rare?1:0;
@@ -1720,7 +1746,7 @@ const catalogOrder=L.SP.map((_,id)=>id).sort((a,b)=>catalogGroup(L.SP[a])-catalo
 const catalogNo=id=>String(catalogOrder.indexOf(id)+1).padStart(3,'0');
 function rosterCard(id){
  const sp=L.SP[id];
- return `<button class="roster-card" data-a="inspect" data-v="${id}" style="--tone:${palette[id]}"><span class="plate"><span class="folio">No. ${catalogNo(id)}</span>${catalogArt(id)}</span><span class="caption"><span><small>${families[id]}</small><strong>${sp.n}</strong></span><span aria-hidden="true"><i></i></span></span></button>`;
+ return `<button class="roster-card" data-a="inspect" data-v="${id}" style="--tone:${palette[id]}"><span class="plate"><span class="folio">No. ${catalogNo(id)}</span>${catalogArt(id)}<span class="evo-count">進化 ${evolutionCount(id)}/${evolutionPaths.length}</span></span><span class="caption"><span><small>${families[id]}</small><strong>${sp.n}</strong></span><span aria-hidden="true"><i></i></span></span></button>`;
 }
 function vTitle(){
  const p=S.pl,active=p&&!p.fin,ordered=catalogOrder;
@@ -2148,7 +2174,7 @@ function mBody(q){
   return `<h2>名前を変える</h2><div class="rename-head"><div class="rename-mon">${monSVG(m)}</div><p><b>${esc(m.n)}</b><small>${esc(L.formName(m))}・総合${L.total(m.st)}</small></p></div><label class="f" for="rn">新しいニックネーム（12文字まで）</label><input id="rn" type="text" maxlength="12" value="${esc(m.n)}" autocomplete="off" enterkeyhint="done"><p class="hint">大会用コードも新しい名前になります。すでに主催者に送ったコードの名前は変わりません。</p><div class="row"><button class="btn pri" data-a="renameOk" data-v="${esc(q.id)}">変更する</button><button class="btn" data-a="mclose">やめる</button></div>`;}
  case 'acct':return `<h2>アカウント</h2><div class="acc-card"><span class="acc-av big">${avIn(ACC.avatar,ACC.name)}</span><div><b>${esc(ACC.name)}</b><small>${ACC.test?'ローカル確認用のテストアカウント':'クラウドハッシュテイル校でログイン中'}</small></div></div><p class="acc-cloud"><i class="cst cst-${CLOUD.st}"></i><span class="cst-txt">${esc(cloudLabel())}</span></p><p class="hint">${ACC.test?'テスト用なので、データはこの端末だけに保存されます。':'育成データは自動保存されます。端末を切り替える前に「クラウドに保存済み」と時刻を確認してください。複数端末での同時プレイは避けてください。'}</p><div class="row">${ACC.test?'':'<button class="btn" data-a="acctSave">今すぐ保存</button>'}<a class="btn" href="${SCHOOL}home.html" target="_blank" rel="noopener">ハッシュテイル校を開く</a><button class="btn pri" data-a="mclose">とじる</button></div>`;
  case 'book':return `<h2>モンスター図鑑</h2><p class="hint">解放済み ${catalogOrder.filter(id=>knownForm(id)).length} / ${catalogOrder.length}種</p><div class="field-book">${catalogOrder.map(rosterCard).join('')}</div><div class="row"><button class="btn pri" data-a="mclose">育成に戻る</button></div>`;
- case 'species':{const sp=L.SP[q.id];return `<div class="specimen" style="--tone:${palette[q.id]}">${catalogArt(q.id)}</div><p class="kick">${families[q.id]}</p><h2>${sp.n}</h2><p>${sp.d}</p>${!knownForm(q.id)&&!sp.contract?'<p class="contract-note">この種族の育成を始めると、姿が解放されます。</p>':''}${styleNotes(q.id)}${sp.contract?`<p class="contract-note">初期能力 ×${sp.contract.mult.toFixed(1)}<br>${sp.contract.rule}<br><b>${contractStatus(sp)}</b></p>`:sp.rare?'<p class="contract-note">ことば召喚で約2.9％の確率で出現</p>':''}<div class="row"><button class="btn" data-a="mclose">図鑑に戻る</button></div>`;}
+ case 'species':{const sp=L.SP[q.id];return `<div class="specimen" style="--tone:${palette[q.id]}">${catalogArt(q.id)}</div><p class="kick">${families[q.id]}</p><h2>${sp.n}</h2><p>${sp.d}</p>${evolutionAlbum(q.id)}${!knownForm(q.id)&&!sp.contract?'<p class="contract-note">この種族の育成を始めると、姿が解放されます。</p>':''}${styleNotes(q.id)}${sp.contract?`<p class="contract-note">初期能力 ×${sp.contract.mult.toFixed(1)}<br>${sp.contract.rule}<br><b>${contractStatus(sp)}</b></p>`:sp.rare?'<p class="contract-note">ことば召喚で約2.9％の確率で出現</p>':''}<div class="row"><button class="btn" data-a="mclose">図鑑に戻る</button></div>`;}
  case 'confirm':return `<h2>${esc(q.t)}</h2><p>${esc(q.msg)}</p><div class="row"><button class="btn pri" data-a="cyes" data-v="${q.yes}">${esc(q.yl)}</button><button class="btn" data-a="mclose">やめる</button></div>`;
  }
  return '';
@@ -2510,6 +2536,7 @@ const A={
  gallery:()=>document.querySelector('#bestiary')?.scrollIntoView({behavior:'smooth'}),
  filter:b=>{galleryFilter=b.dataset.v;render();document.querySelector('.tabs [aria-pressed=true]')?.focus({preventScroll:true});},
  slide:b=>{const shelf=document.querySelector('.shelf'),step=shelf.children[1].offsetLeft-shelf.children[0].offsetLeft;const end=shelf.scrollWidth-shelf.clientWidth,dir=Number(b.dataset.v);shelf.scrollTo({left:dir>0&&shelf.scrollLeft>=end-2?0:dir<0&&shelf.scrollLeft<2?end:shelf.scrollLeft+dir*step,behavior:'smooth'});},
+ zoomEvolution,
  inspect:b=>{S.queue.unshift({k:'species',id:Number(b.dataset.v)});renderModal();},
  home:()=>go('title'),
  cont:()=>go('ranch'),

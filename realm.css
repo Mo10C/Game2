@@ -683,3 +683,28 @@ input.locked{background:#eef5f7;color:#3e5b6e;cursor:default}
 .rename-head p{margin:0}.rename-head b{display:block;font-size:18px}.rename-head small{color:#557089;font-weight:700}
 #rn{width:100%;box-sizing:border-box}
 .bx .row.tight{flex-wrap:wrap}
+
+
+/* 図鑑の分岐進化 */
+.evo-count{position:absolute;right:7px;bottom:6px;border-radius:20px;padding:3px 9px;background:#164653ed;color:white;font:700 12px/1.5 system-ui;font-variant-numeric:tabular-nums}
+.field-book .evo-count{display:none}
+.evo-album{margin:16px 0;text-align:left;color:#174654}
+.evo-title{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.evo-title h3,.evo-album h4{margin:0;color:#075c62}
+.evo-title span{background:#d5f5e9;color:#056359;border-radius:20px;padding:4px 10px;font-size:13px;font-weight:bold}
+.evo-album>p{font-size:13px;margin:6px 0;color:#455f66}
+.evo-album h4{margin:14px 0 6px;font-size:15px}
+.evo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.evo-lane{margin-top:8px;padding:6px;border-radius:14px;background:color-mix(in srgb,var(--branch) 11%,white)}
+.evo-lane strong{display:block;border-left:4px solid var(--branch);font-size:12px;padding-left:6px;line-height:1.2;margin:3px 0 7px}
+.evo-grid .evo-tile{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:6px 2px;background:white;color:#164653;border:1px solid #bfd9d6;border-radius:12px;box-shadow:0 2px #c7e3de;white-space:normal;cursor:zoom-in}
+.evo-grid .evo-tile:disabled{opacity:1;filter:none;cursor:default;box-shadow:none;background:#f6f8f7;color:#607478;border-style:dashed}
+.evo-tile:enabled:is(:hover,:focus-visible){outline:2px solid var(--route);outline-offset:0}
+.evo-route{display:inline-block;font-size:12px;font-weight:bold;line-height:1.5;border-radius:10px;background:color-mix(in srgb,var(--route) 14%,white);padding:1px 8px;color:#173c48}
+.evo-tile .catalog-art{height:clamp(60px,18vw,99px);padding:0}
+.evo-tile .catalog-art svg,.evo-zoom .catalog-art svg{width:100%;height:100%;min-height:0}
+.evo-tile .evo-name{font-size:clamp(10px,2.8vw,13px);line-height:1.35;font-weight:bold;overflow-wrap:anywhere}
+.evo-zoom{width:min(90vw,400px);margin:auto;padding:18px;border:3px solid #106168;border-radius:22px;background:#fffdf5;text-align:center;color:#164653}
+.evo-zoom::backdrop{background:#082c3ac9}
+.evo-zoom .catalog-art{height:min(56vh,70vw,310px)}
+.evo-zoom .evo-name{display:block;font-size:21px;font-weight:bold;margin:6px 0 14px}
