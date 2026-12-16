@@ -675,3 +675,11 @@ input.locked{background:#eef5f7;color:#3e5b6e;cursor:default}
 @media(max-width:350px){.deltas:has(> :nth-child(3)) .delta{grid-template-columns:1fr;text-align:center}.deltas:has(> :nth-child(3)) img{display:none}}
 @media(prefers-reduced-motion:no-preference){.delta strong{animation:gain-in .35s ease-out;transform-origin:center}@keyframes gain-in{from{opacity:.3;transform:scale(.78)}65%{transform:scale(1.09)}to{transform:scale(1)}}}
 
+
+/* ---------- ボックス：名前を変える ---------- */
+.rename-head{display:flex;align-items:center;gap:12px;margin:4px 0 10px;text-align:left}
+.rename-mon{width:76px;height:76px;flex:none;border-radius:18px;background:#eef7f4;padding:4px;box-sizing:border-box}
+.rename-mon .creature{width:100%;height:100%}
+.rename-head p{margin:0}.rename-head b{display:block;font-size:18px}.rename-head small{color:#557089;font-weight:700}
+#rn{width:100%;box-sizing:border-box}
+.bx .row.tight{flex-wrap:wrap}

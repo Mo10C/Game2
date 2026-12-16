@@ -2057,7 +2057,7 @@ function vBox(){
  const kws=[...new Set(list.map(x=>x.m.kw))],multi=kws.length>1,top=new Set(kws.map(k=>list.find(x=>x.m.kw===k).id));
  return `<div class="wrap"><div class="topbar"><button class="link" data-a="home">← タイトル</button></div><h2 class="pageh">保存したモンスター</h2>
  <p class="hint">育成を終えたモンスターは、ここに自動で保存されます（強い順）。大会に出したい子の「大会用コード」を主催者に送ってね。</p>
- ${list.length?`<div class="boxl">${list.map(x=>{const m=x.m,b=top.has(x.id);return `<div class="card bx${b?' best':''}">${b?`<span class="badge">${multi?`合言葉「${esc(m.kw)}」で`:''}いちばん強い</span>`:''}<div class="bm">${monSVG(m)}</div><div><h4>${esc(m.n)}<small>${esc(L.formName(m))}・${rankTag(m.st)}</small></h4><p class="meta">合言葉「${esc(m.kw)}」・${fmtAt(x.at)}</p><div class="row tight"><button class="btn pri sm" data-a="boxcode" data-v="${x.id}">大会用コード</button><button class="btn sm" data-a="boxdel" data-v="${x.id}">削除</button></div></div></div>`;}).join('')}</div>`:'<div class="card"><p class="empty">まだいません。育成を最後まで終えると、ここに保存されます。</p></div>'}
+ ${list.length?`<div class="boxl">${list.map(x=>{const m=x.m,b=top.has(x.id);return `<div class="card bx${b?' best':''}">${b?`<span class="badge">${multi?`合言葉「${esc(m.kw)}」で`:''}いちばん強い</span>`:''}<div class="bm">${monSVG(m)}</div><div><h4>${esc(m.n)}<small>${esc(L.formName(m))}・${rankTag(m.st)}</small></h4><p class="meta">合言葉「${esc(m.kw)}」・${fmtAt(x.at)}</p><div class="row tight"><button class="btn pri sm" data-a="boxcode" data-v="${x.id}">大会用コード</button><button class="btn sm" data-a="rename" data-v="${x.id}">名前を変える</button><button class="btn sm" data-a="boxdel" data-v="${x.id}">削除</button></div></div></div>`;}).join('')}</div>`:'<div class="card"><p class="empty">まだいません。育成を最後まで終えると、ここに保存されます。</p></div>'}
  <div class="row" style="margin-top:18px"><button class="btn big" data-a="newgame">もう1体育てる</button></div></div>`;
 }
 function vFinish(){
@@ -2144,6 +2144,8 @@ function mBody(q){
  case 'food':return `<p class="kick">${monthLabel(m.week).split(' ')[0]}のエサ</p><h2>今月のエサをえらぶ</h2><div class="pick">${q.opts.map(i=>`<button data-a="eat" data-v="${i}"><b>${L.FD[i].n}</b><small>${L.FD[i].d}</small></button>`).join('')}</div>`;
  case 'msg':return `<h2>${esc(q.t)}</h2><p class="react">${esc(q.msg)}</p><div class="row"><button class="btn pri" data-a="mnext">つぎへ</button></div>`;
  case 'done':return `<h2>育成完了！</h2><p>${esc(m.n)}は寿命をまっとうしました。第${m.week-1}週まで育てたよ。大会用のコードを作ろう！</p><div class="row"><button class="btn pri big" data-a="finish">大会用のコードを作る</button></div>`;
+ case 'rename':{const m=boxM(q.id);if(!m)return '<h2>見つかりません</h2><div class="row"><button class="btn pri" data-a="mclose">とじる</button></div>';
+  return `<h2>名前を変える</h2><div class="rename-head"><div class="rename-mon">${monSVG(m)}</div><p><b>${esc(m.n)}</b><small>${esc(L.formName(m))}・総合${L.total(m.st)}</small></p></div><label class="f" for="rn">新しいニックネーム（12文字まで）</label><input id="rn" type="text" maxlength="12" value="${esc(m.n)}" autocomplete="off" enterkeyhint="done"><p class="hint">大会用コードも新しい名前になります。すでに主催者に送ったコードの名前は変わりません。</p><div class="row"><button class="btn pri" data-a="renameOk" data-v="${esc(q.id)}">変更する</button><button class="btn" data-a="mclose">やめる</button></div>`;}
  case 'acct':return `<h2>アカウント</h2><div class="acc-card"><span class="acc-av big">${avIn(ACC.avatar,ACC.name)}</span><div><b>${esc(ACC.name)}</b><small>${ACC.test?'ローカル確認用のテストアカウント':'クラウドハッシュテイル校でログイン中'}</small></div></div><p class="acc-cloud"><i class="cst cst-${CLOUD.st}"></i><span class="cst-txt">${esc(cloudLabel())}</span></p><p class="hint">${ACC.test?'テスト用なので、データはこの端末だけに保存されます。':'育成データは自動保存されます。端末を切り替える前に「クラウドに保存済み」と時刻を確認してください。複数端末での同時プレイは避けてください。'}</p><div class="row">${ACC.test?'':'<button class="btn" data-a="acctSave">今すぐ保存</button>'}<a class="btn" href="${SCHOOL}home.html" target="_blank" rel="noopener">ハッシュテイル校を開く</a><button class="btn pri" data-a="mclose">とじる</button></div>`;
  case 'book':return `<h2>モンスター図鑑</h2><p class="hint">解放済み ${catalogOrder.filter(id=>knownForm(id)).length} / ${catalogOrder.length}種</p><div class="field-book">${catalogOrder.map(rosterCard).join('')}</div><div class="row"><button class="btn pri" data-a="mclose">育成に戻る</button></div>`;
  case 'species':{const sp=L.SP[q.id];return `<div class="specimen" style="--tone:${palette[q.id]}">${catalogArt(q.id)}</div><p class="kick">${families[q.id]}</p><h2>${sp.n}</h2><p>${sp.d}</p>${!knownForm(q.id)&&!sp.contract?'<p class="contract-note">この種族の育成を始めると、姿が解放されます。</p>':''}${styleNotes(q.id)}${sp.contract?`<p class="contract-note">初期能力 ×${sp.contract.mult.toFixed(1)}<br>${sp.contract.rule}<br><b>${contractStatus(sp)}</b></p>`:sp.rare?'<p class="contract-note">ことば召喚で約2.9％の確率で出現</p>':''}<div class="row"><button class="btn" data-a="mclose">図鑑に戻る</button></div>`;}
@@ -2524,6 +2526,12 @@ const A={
  netclose:()=>{hostKill(true);render();},
  addmine:()=>{const H=S.host,m=boxM($('#hbox')?.value);if(!m)return;const o=L.fromCode(L.toCode(m));if(H.entries.some(e=>e.i===o.i||e.code===o.code)){S.hmsg=o.n+'はもう登録されています';render();return;}H.entries.push(o);H.tour=null;S.hmsg=o.n+'を登録しました';render();},
  boxcode:b=>{S.sel=b.dataset.v;go('finish');},
+ rename:b=>{if(!boxM(b.dataset.v))return;S.queue.unshift({k:'rename',id:b.dataset.v});renderModal();const i=$('#rn');if(i){i.focus();i.select();}},
+ renameOk:b=>{const m=boxM(b.dataset.v);if(!m)return;
+  const v=[...String($('#rn')?.value||'').replace(/[\u0000-\u001f\u007f]/g,'').trim()].slice(0,12).join('');
+  if(!v){toast('名前を入れてね');$('#rn')?.focus();return;}
+  if(S.queue[0]?.k==='rename')S.queue.shift();
+  const same=v===m.n;m.n=v;render();toast(same?'名前はそのままです':'「'+v+'」に変えました');},
  boxdel:b=>{const m=boxM(b.dataset.v);if(m)ask('削除する？',`${m.n}（${L.formName(m)}）を保存リストから消します。もとに戻せません。`,'bdel:'+b.dataset.v,'削除する');},
  acct:()=>{if(!ACC)return;S.queue.unshift({k:'acct'});renderModal();setCloud(CLOUD.st);},
  acctSave:saveNow,
@@ -2606,11 +2614,11 @@ document.addEventListener('input',e=>{
  else if(id==='jr'){const n=normRoom(v);if(n!==v)e.target.value=n;}
  else if(id==='hg'){S.host.guide=v;save();}
 });
-document.addEventListener('keydown',e=>{if(document.querySelector('#ranchBook[open]'))return;if(e.key==='Enter'&&e.target.id==='jr'){e.preventDefault();joinRoom(e.target.value);return;}if(e.key==='Escape'){if(BT){bclose();return;}const q=S.queue[0];if(S.view==='status'&&!q){go('ranch');return;}if(S.view==='ranch'&&!q&&ranchPick!=null){ranchPick=null;drawRanchDock(true);return;}if(S.view==='ranch'&&!q&&ranchSection!=='main'){ranchSection='main';ranchTab=0;ranchPick=null;drawRanchDock(true);return;}if(q&&(q.k==='trainpick'||q.k==='exppick'||q.k==='confirm'||q.k==='species'||q.k==='book'||q.k==='tree')){S.queue.shift();render();}}});
+document.addEventListener('keydown',e=>{if(document.querySelector('#ranchBook[open]'))return;if(e.key==='Enter'&&e.target.id==='rn'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('[data-a="renameOk"]')?.click();return;}if(e.key==='Enter'&&e.target.id==='jr'){e.preventDefault();joinRoom(e.target.value);return;}if(e.key==='Escape'){if(BT){bclose();return;}const q=S.queue[0];if(S.view==='status'&&!q){go('ranch');return;}if(S.view==='ranch'&&!q&&ranchPick!=null){ranchPick=null;drawRanchDock(true);return;}if(S.view==='ranch'&&!q&&ranchSection!=='main'){ranchSection='main';ranchTab=0;ranchPick=null;drawRanchDock(true);return;}if(q&&(q.k==='trainpick'||q.k==='exppick'||q.k==='confirm'||q.k==='species'||q.k==='book'||q.k==='tree')){S.queue.shift();render();}}});
 
 const oldFestivalNames={"太鼓カタカメ":"太鼓ドンタイ","風鈴カタカメ":"風鈴スズキン","大凧カタカメ":"大凧トビコイ","カタカメ":"スズゴイ","横綱ドスコドン":"横綱コブタイオウ","雷鼓ライジンガメ":"雷鼓ナマズチ","鼓走ハヤバチ":"鼓走ハヤマグロ","梵鐘ゴンガメ":"梵鐘ゴンハタ","涼鈴クラリン":"涼鈴タマユラ","金魚ヒラリュウ":"錦鯉ヒラリュウ","燕凧ツバサキリ":"燕凧カジキリ"};
 function normalize(){
- S.queue=(S.queue||[]).filter(q=>q.k!=='_'&&q.k!=='trainpick'&&q.k!=='exppick'&&q.k!=='confirm'&&q.k!=='book'&&q.k!=='species'&&q.k!=='tree'&&q.k!=='acct');
+ S.queue=(S.queue||[]).filter(q=>q.k!=='_'&&q.k!=='trainpick'&&q.k!=='exppick'&&q.k!=='confirm'&&q.k!=='book'&&q.k!=='species'&&q.k!=='tree'&&q.k!=='acct'&&q.k!=='rename');
  if(S.sound==null)S.sound=true;
  if(!Array.isArray(S.box))S.box=[];
  for(const m of [S.pl,S.cand,...S.box.map(x=>x.m)])if(m){m.ev=m.ev||[];if(m.s===8&&Object.hasOwn(oldFestivalNames,m.n)&&oldFestivalNames[m.n]===L.formName(m))m.n=L.formName(m);m.base=m.base||m.st.slice();m.apu=m.apu||[0,0,0,0,0,0];if(!Array.isArray(m.nat))m.nat=L.natFor(m);if(!Number.isInteger(m.cond))m.cond=(m.str||0)>=70?0:(m.str||0)>=55?1:2;delete m.str;L.learnSkills(m);}
