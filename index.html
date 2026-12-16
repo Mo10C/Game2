@@ -1850,6 +1850,7 @@ function vRanch(){
    </div>
    <div class="rs-chips right">
     <button id="ranch-home" class="chip home-chip" data-a="home">タイトルへ</button>
+    <button class="chip quit-chip" data-a="ask-quit">育成をやめる</button>
     ${m.rushChain?`<div class="rush-tag"><b>覚醒ラッシュ</b><span>${m.rushChain}連　×1.8</span></div>`:''}
     ${m.inj?'<b class="chip alert-chip">ケガ中・お休みで回復</b>':m.fat>=70?'<b class="chip alert-chip">元気が少ない</b>':''}
     ${m.life<=4?'<b class="chip alert-chip">寿命あとわずか</b>':''}
@@ -1945,6 +1946,7 @@ function drawRanchDock(focus=false,summary=null){
  const dock=$('#ranch-dock');if(!dock)return;
  const q=S.queue[0]||summary,scr=dock.closest('.ranch-screen'),card=$('#rs-event'),bubble=$('#rs-bubble');
  $('#ranch-home').disabled=Boolean(q);
+ const quit=$('.quit-chip');if(quit)quit.disabled=Boolean(q);
  const mode=q&&!summary?'event':ranchSection==='main'?'main':'sub';
  if(scr)scr.dataset.mode=mode;
  if(bubble)bubble.parentElement.hidden=!!summary;dock.className='ranch-dock is-'+mode;
@@ -2175,7 +2177,7 @@ function mBody(q){
  case 'acct':return `<h2>アカウント</h2><div class="acc-card"><span class="acc-av big">${avIn(ACC.avatar,ACC.name)}</span><div><b>${esc(ACC.name)}</b><small>${ACC.test?'ローカル確認用のテストアカウント':'クラウドハッシュテイル校でログイン中'}</small></div></div><p class="acc-cloud"><i class="cst cst-${CLOUD.st}"></i><span class="cst-txt">${esc(cloudLabel())}</span></p><p class="hint">${ACC.test?'テスト用なので、データはこの端末だけに保存されます。':'育成データは自動保存されます。端末を切り替える前に「クラウドに保存済み」と時刻を確認してください。複数端末での同時プレイは避けてください。'}</p><div class="row">${ACC.test?'':'<button class="btn" data-a="acctSave">今すぐ保存</button>'}<a class="btn" href="${SCHOOL}home.html" target="_blank" rel="noopener">ハッシュテイル校を開く</a><button class="btn pri" data-a="mclose">とじる</button></div>`;
  case 'book':return `<h2>モンスター図鑑</h2><p class="hint">解放済み ${catalogOrder.filter(id=>knownForm(id)).length} / ${catalogOrder.length}種</p><div class="field-book">${catalogOrder.map(rosterCard).join('')}</div><div class="row"><button class="btn pri" data-a="mclose">育成に戻る</button></div>`;
  case 'species':{const sp=L.SP[q.id];return `<div class="specimen" style="--tone:${palette[q.id]}">${catalogArt(q.id)}</div><p class="kick">${families[q.id]}</p><h2>${sp.n}</h2><p>${sp.d}</p>${evolutionAlbum(q.id)}${!knownForm(q.id)&&!sp.contract?'<p class="contract-note">この種族の育成を始めると、姿が解放されます。</p>':''}${styleNotes(q.id)}${sp.contract?`<p class="contract-note">初期能力 ×${sp.contract.mult.toFixed(1)}<br>${sp.contract.rule}<br><b>${contractStatus(sp)}</b></p>`:sp.rare?'<p class="contract-note">ことば召喚で約2.9％の確率で出現</p>':''}<div class="row"><button class="btn" data-a="mclose">図鑑に戻る</button></div>`;}
- case 'confirm':return `<h2>${esc(q.t)}</h2><p>${esc(q.msg)}</p><div class="row"><button class="btn pri" data-a="cyes" data-v="${q.yes}">${esc(q.yl)}</button><button class="btn" data-a="mclose">やめる</button></div>`;
+ case 'confirm':return `<h2>${esc(q.t)}</h2><p>${esc(q.msg)}</p><div class="row"><button class="btn pri" data-a="cyes" data-v="${q.yes}">${esc(q.yl)}</button><button class="btn" data-a="mclose">${esc(q.nl||'やめる')}</button></div>`;
  }
  return '';
 }
@@ -2191,7 +2193,7 @@ function render(){
  app.dataset.view=S.view;app.innerHTML=h();if(keepHc){const el=$('#hc');if(el)el.value=keepHc;}renderModal();save();netSync();
 }
 function go(v){if(v==='ranch'){ranchSection='main';ranchTab=0;ranchPick=null;}S.view=v;render();window.scrollTo(0,0);}
-function ask(t,msg,yes,yl){S.queue.unshift({k:'confirm',t,msg,yes,yl});renderModal();}
+function ask(t,msg,yes,yl,nl){S.queue.unshift({k:'confirm',t,msg,yes,yl,nl});renderModal();}
 
 /* ---------- 育成の流れ ---------- */
 // 単独の結果は次の操作と同時に表示。進化・習得・イベント等が続くときは順に確認する。
@@ -2587,7 +2589,7 @@ const A={
   S.pl.fin=1;S.queue=[];keep(S.pl);S.pl.newContracts=locked.filter(unlocked).map(sp=>sp.n);S.sel=null;go('finish');},
  copy:b=>copyText(b.dataset.t),
  copyres:()=>copyStr(resultsText()),
- 'ask-quit':()=>ask('育成をやめる？','このモンスターのデータは消えます。','quit','やめる'),
+ 'ask-quit':()=>ask('育成をやめる？','このモンスターのデータは消えます。','quit','育成をやめる','つづける'),
  kwrand:()=>{const w=['ことり','りんご','ほし','くじら','もちもち','かみなり','さくら','たいやき','ゆきだるま','ひまわり'];S.host.kw=w[Math.floor(Math.random()*w.length)]+Math.floor(10+Math.random()*90);render();},
  guidereset:()=>{S.host.guide=null;render();},
  addcodes:addCodes,

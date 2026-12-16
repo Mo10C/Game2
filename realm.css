@@ -708,3 +708,8 @@ input.locked{background:#eef5f7;color:#3e5b6e;cursor:default}
 .evo-zoom::backdrop{background:#082c3ac9}
 .evo-zoom .catalog-art{height:min(56vh,70vw,310px)}
 .evo-zoom .evo-name{display:block;font-size:21px;font-weight:bold;margin:6px 0 14px}
+
+/* 牧場：タイトルへの下の「育成をやめる」 */
+.quit-chip{padding:4px 11px;color:#a5463f;font-size:12px;cursor:pointer;opacity:.85}
+.quit-chip:hover{opacity:1}
+.quit-chip:disabled{opacity:.5;cursor:default}
