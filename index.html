@@ -1334,7 +1334,30 @@ async function cloudCheck(){
  try{const d=await cloudGet();if(d&&(Number(d.savedAt)||0)>CLOUD.base&&!CLOUD.busy&&!CLOUD.dirty&&!busyPlay())adoptRemote(d);}catch(e){}
 }
 function avIn(src,name){return `<span class="acc-ini">${esc(String(name||'?').slice(0,1))}</span>${src?`<img alt="" src="${esc(src)}" referrerpolicy="no-referrer" onerror="this.remove()">`:''}`;}
-const avTag=e=>e&&e.av?`<img class="ent-av" alt="" src="${esc(e.av)}" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">`:'';
+/* プレイヤーアイコン：ハッシュテイル校のメンバー名簿（lboard_index/members）から引く。
+   コード貼りつけで登録した子や、アイコン情報のない古い登録でも出るようにする */
+const AVS={st:0,id:{},nm:{}};
+const avKey=s=>String(s||'').normalize('NFKC').trim().toLowerCase();
+async function loadAvs(){
+ if(AVS.st||!cloudOn())return;AVS.st=1;
+ try{
+  const db=await timeout(cloudDb(),10000),snap=await timeout(db.collection('lboard_index').doc('members').get(),10000);
+  const ms=(snap.exists&&snap.data().members)||{},nm={},dup=new Set();
+  for(const [id,m] of Object.entries(ms)){
+   const av=okAv(m&&m.discord&&m.discord.avatar);if(!av)continue;AVS.id[id]=av;
+   for(const k of new Set([m.name,m.discord.name,m.discord.username].map(avKey).filter(Boolean))){if(nm[k]&&nm[k]!==av)dup.add(k);else nm[k]=av;}
+  }
+  for(const k of dup)delete nm[k];AVS.nm=nm;
+ }catch(e){}
+ AVS.st=2;
+ if(['host','tour','join'].includes(S.view)&&!document.activeElement?.matches('input,textarea,select'))render();
+}
+function avOf(e){
+ if(!e||e.cpu)return '';
+ const me=ACC&&!ACC.test?ACC:null,own=me&&(e.own||e.pid==='u_'+me.id||avKey(e.b)===avKey(me.name));
+ return (e.pid&&AVS.id[e.pid])||(own&&(AVS.id['u_'+me.id]||me.avatar))||e.av||AVS.nm[avKey(e.b)]||'';
+}
+const avTag=e=>{const a=avOf(e);return a?`<img class="ent-av" alt="" src="${esc(a)}" referrerpolicy="no-referrer" onerror="this.remove()">`:'';};
 function accBtn(){if(!ACC)return '';return `<button data-a="acct" class="acc-btn" aria-label="アカウント：${esc(ACC.name)}"><span class="acc-av">${avIn(ACC.avatar,ACC.name)}<i class="cst cst-${CLOUD.st}" title="${esc(cloudLabel())}"></i></span><span class="acc-nm">${esc(ACC.name)}</span></button>`;}
 let toastT=0;
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200);}
@@ -2143,7 +2166,7 @@ function peopleStrip(es){
  const seen=new Set(),ppl=[];
  for(const e of es){if(!loggedIn(e))continue;const k=e.pid||('own:'+e.b);if(seen.has(k))continue;seen.add(k);ppl.push(e);}
  if(!ppl.length)return '';
- return `<div class="ent-people"><p class="sub">ログインして参加している人 <b>${ppl.length}</b>人</p><div class="ppl">${ppl.map(e=>`<span class="ppl-chip${e.own?' me':''}"><span class="acc-av">${avIn(e.av,e.b)}</span><span class="nm">${esc(e.b)}</span></span>`).join('')}</div></div>`;
+ return `<div class="ent-people"><p class="sub">ログインして参加している人 <b>${ppl.length}</b>人</p><div class="ppl">${ppl.map(e=>`<span class="ppl-chip${e.own?' me':''}"><span class="acc-av">${avIn(avOf(e),e.b)}</span><span class="nm">${esc(e.b)}</span></span>`).join('')}</div></div>`;
 }
 function ptsCard(done){
  const P=ptsOf(S.host),n=S.host.entries.length,used=usedPtRows(n);
@@ -2185,7 +2208,8 @@ function pIcon(e){
  if(!e)return '<span class="pav q">?</span>';
  if(e.cpu)return '<span class="pav cpu">CPU</span>';
  const nm=String(e.b||'').trim()||'?';
- return `<span class="pav" style="--h:${(L.hs(nm)>>>0)%360}"><span>${esc([...nm][0])}</span>${e.av?`<img alt="" src="${esc(e.av)}" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">`:''}</span>`;
+ const a=avOf(e);
+ return `<span class="pav" style="--h:${(L.hs(nm)>>>0)%360}"><span>${esc([...nm][0])}</span>${a?`<img alt="" src="${esc(a)}" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span>`;
 }
 function bkRow(id,mt){
  const e=id==null?null:ent(id);
@@ -2299,7 +2323,7 @@ function render(){
  if(v==='tour'&&!S.host.tour)S.view='host';
  const h={gate:vGate,title:vTitle,birth:vBirth,ranch:vRanch,status:vStatus,finish:vFinish,box:vBox,join:vJoin,host:vHost,tour:vTour}[S.view]||vTitle;
  const keepHc=$('#hc')?.value;
- const bkx=$('.bk-scroll')?.scrollLeft;app.dataset.view=S.view;app.innerHTML=h();fixBk(bkx);if(keepHc){const el=$('#hc');if(el)el.value=keepHc;}renderModal();save();netSync();
+ if(!AVS.st&&['host','tour','join'].includes(S.view))loadAvs();const bkx=$('.bk-scroll')?.scrollLeft;app.dataset.view=S.view;app.innerHTML=h();fixBk(bkx);if(keepHc){const el=$('#hc');if(el)el.value=keepHc;}renderModal();save();netSync();
 }
 function go(v){if(v==='ranch'){ranchSection='main';ranchTab=0;ranchPick=null;}S.view=v;render();window.scrollTo(0,0);}
 function ask(t,msg,yes,yl,nl){S.queue.unshift({k:'confirm',t,msg,yes,yl,nl});renderModal();}
