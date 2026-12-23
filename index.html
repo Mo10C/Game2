@@ -168,7 +168,6 @@ label.f{display:block;font-weight:800;margin:14px 0 6px}
 .roomin{text-transform:uppercase;letter-spacing:.2em;font-size:24px;font-weight:800;max-width:8em}
 .urlin{flex:1;min-width:0;font-size:13px}
 .etab tr.me td{background:light-dark(#fff3c4,#3a3410)}
-.mside.me{background:light-dark(#fff3c4,#3a3410)}
 .pkb{white-space:nowrap;text-align:right}
 #hbox{flex:1;min-width:0;font:inherit;font-size:15px;padding:10px;border:3px solid var(--ink);border-radius:12px;background:var(--card);color:var(--ink)}
 [data-a=addmine]{white-space:nowrap}
@@ -178,21 +177,41 @@ label.f{display:block;font-weight:800;margin:14px 0 6px}
 .bx .badge{position:absolute;top:-12px;left:12px;background:#ffcf3f;color:#1b1b1b;border:2px solid #1b1b1b;border-radius:999px;padding:0 10px;font-size:13px;font-weight:800}
 .num{width:5.5em!important;flex:none}
 .startbar{position:sticky;bottom:0;padding:14px 0 6px;background:linear-gradient(transparent,var(--bg) 35%)}
-.rounds{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);gap:14px;overflow-x:auto;padding-bottom:10px;margin-top:16px}
-@media(max-width:700px){.rounds{grid-auto-flow:row;grid-auto-columns:auto}}
-.rcol h3{font-size:18px;margin:0 0 8px}
-.mcard{background:var(--card);border:3px solid var(--ink);border-radius:14px;margin-bottom:10px;overflow:hidden}
-.mcard.cur{box-shadow:0 0 0 4px var(--sun)}
-.mside{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 10px}
-.mside+.mside{border-top:2px dashed var(--line)}
-.mside svg{width:36px;height:36px;display:block}
-.who{line-height:1.25}
-.who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.who small{display:block;color:var(--sub);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mside.lose{opacity:.42}
-.mside .w{font-family:var(--display,serif);color:var(--tomato)}
-.mres{font-size:13px;color:var(--sub);padding:0 10px 6px;font-weight:700}
-.seeds{font-size:14px;color:var(--sub);margin:0 0 10px}
+.bk-scroll{overflow-x:auto;margin:16px 0 0;padding:6px 2px 14px;scrollbar-width:thin;scrollbar-color:#79bdb2 transparent}
+.bk{position:relative;margin:0 auto}
+.bk>svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.bk path{fill:none;stroke:#b9d6cd;stroke-width:2;stroke-dasharray:5 4;stroke-linejoin:round}
+.bk path.on{stroke:var(--edge);stroke-width:2.5;stroke-dasharray:none}
+.bk path.on.seed{stroke:#86b8ad;stroke-dasharray:2 4}
+.bk path.gold{stroke:#e3a600;stroke-width:4;stroke-dasharray:none}
+.bk-h{position:absolute;top:0;height:26px;display:grid;place-items:center;border-radius:999px;background:#dff3ec;color:var(--deep);font-weight:900;font-size:14px;white-space:nowrap}
+.bk-h.gold{background:#ffce48;color:#3b2c00}
+.bk-h.sm{height:22px;background:none;color:var(--sub);font-size:13px}
+.bk-c{position:absolute;box-sizing:border-box;background:var(--card);border:2px solid var(--edge);border-radius:12px;overflow:hidden;box-shadow:0 3px 0 #b6d9cf}
+.bk-c.cur{box-shadow:0 0 0 4px var(--sun),0 3px 0 #b6d9cf}
+.bk-c.seed{border-style:dashed;border-color:#7fb0a6;background:#f6fbf8;box-shadow:none}
+.bk-c.seed .bk-r{padding-right:52px}
+.bk-seed{position:absolute;right:7px;top:50%;transform:translateY(-50%);font:800 11px/1 var(--display);font-style:normal;color:var(--deep);background:#dff3ec;border-radius:999px;padding:4px 7px}
+.bk-c.champ-c{border-color:#b98a00;background:#fff4cc}
+.bk-c.champ-c.won{box-shadow:0 0 0 4px #ffce48,0 3px 0 #d5bd77}
+.bk-now{position:absolute;z-index:2;font:900 11px/1 var(--display);font-style:normal;background:var(--tomato);color:#fff;border-radius:999px;padding:4px 8px;white-space:nowrap}
+.bk-r{display:flex;align-items:center;gap:7px;height:var(--rh);padding:0 8px;box-sizing:border-box;min-width:0}
+.bk-r+.bk-r{border-top:1.5px dashed var(--line)}
+.bk-r .nm{flex:1;min-width:0;line-height:1.18}
+.bk-r .nm b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-r .nm small{display:block;font-size:11.5px;color:var(--sub);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-r.won{background:#fff3c4}
+.bk-r.lose{opacity:.45}
+.bk-r.lose .pav{filter:grayscale(1)}
+.bk-r.me{box-shadow:inset 4px 0 0 var(--tomato)}
+.bk-r.wait .nm b{color:#8aa7a0;font-weight:700}
+.bk-r .w{flex:none;font-weight:900;color:var(--tomato);font-size:15px;line-height:1;text-align:center}
+.bk-r .w small{display:block;font-size:10px;color:var(--sub);margin-top:2px}
+.pav{position:relative;flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;overflow:hidden;background:hsl(var(--h,190) 70% 86%);color:hsl(var(--h,190) 45% 28%);font-weight:900;font-size:13px;box-shadow:0 0 0 1.5px #fff,0 0 0 3px #8fc9e8}
+.pav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pav.cpu{background:#e3e7ea;color:#56646c;font-size:9px;box-shadow:0 0 0 1.5px #fff,0 0 0 3px #c3cbd1}
+.pav.q{background:#f1f6f4;color:#a3bab2;box-shadow:none;border:1.5px dashed #b4ccc4}
+@media(max-width:700px){.pav{width:25px;height:25px;font-size:12px}.bk-r{gap:6px;padding:0 6px}.bk-r .nm b{font-size:13px}.bk-r .nm small{font-size:10.5px}.bk-c.seed .bk-r{padding-right:46px}}
 .vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;text-align:center}
 .vs .pic svg{width:84px;height:84px;display:block;margin:auto}
 .vs .x{font-family:var(--display,serif);font-size:26px;color:var(--tomato)}
@@ -2159,23 +2178,81 @@ function vHost(){
 }
 let ENS=null,MEID=null;
 const ent=id=>(ENS||S.host.entries).find(e=>e.i===id);
-function side(id,w){const e=ent(id);if(!e)return `<div class="mside"><span></span><div class="who"><b>…</b><small>待ち</small></div><span></span></div>`;const st=w==null?'':w===id?'won':'lose';return `<div class="mside ${st}${MEID&&id===MEID?' me':''}">${monSVG(e)}<div class="who"><b>${esc(e.n)}</b><small>${avTag(e)}${esc(e.b)}・${esc(L.formName(e))}</small></div><span class="w">${st==='won'?'勝':''}</span></div>`;}
 const reasonTxt=r=>!r?'':r.r==='ko'?`KO（${Math.floor(r.d)}秒）`:r.r==='time'?'時間切れ判定':'コイントス決着';
-function mcard(mt,cur){return `<div class="mcard ${cur?'cur':''}">${side(mt.a,mt.w)}${side(mt.b,mt.w)}${mt.res?`<div class="mres">${reasonTxt(mt.res)}</div>`:''}</div>`;}
+const rShort=r=>!r?'':r.r==='ko'?'KO':r.r==='time'?'判定':'コイン';
+/* プレイヤーアイコン（Discordアイコン。ないときは名前の1文字目） */
+function pIcon(e){
+ if(!e)return '<span class="pav q">?</span>';
+ if(e.cpu)return '<span class="pav cpu">CPU</span>';
+ const nm=String(e.b||'').trim()||'?';
+ return `<span class="pav" style="--h:${(L.hs(nm)>>>0)%360}"><span>${esc([...nm][0])}</span>${e.av?`<img alt="" src="${esc(e.av)}" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">`:''}</span>`;
+}
+function bkRow(id,mt){
+ const e=id==null?null:ent(id);
+ if(!e)return `<div class="bk-r wait">${pIcon(null)}<span class="nm"><b>未定</b></span></div>`;
+ const st=mt&&!mt.bye&&mt.w!=null?(mt.w===id?'won':'lose'):'';
+ const me=MEID?id===MEID:(!ENS&&!!e.own);
+ return `<div class="bk-r ${st}${me?' me':''}" title="${esc(e.b)}：${esc(e.n)}（${esc(L.formName(e))}）">${pIcon(e)}<span class="nm"><b>${esc(e.cpu?e.n:e.b)}</b><small>${esc(e.cpu?'CPU':e.n)}</small></span>${st==='won'?`<span class="w" title="${esc(reasonTxt(mt.res))}">勝${mt.res?`<small>${rShort(mt.res)}</small>`:''}</span>`:''}</div>`;
+}
+/* トーナメント図：線でつないだ山型の表 */
+function bracketHTML(T,curM){
+ const nar=innerWidth<700,R=T.rounds,NR=R.length;
+ const RH=nar?40:44,GX=nar?24:34,GY=10,HD=36,CWc=nar?124:150;
+ const avail=Math.min(innerWidth,1220)-(nar?28:64)-8;
+ const CW=Math.max(nar?142:160,Math.min(230,Math.floor((avail-CWc-NR*GX)/NR)));
+ const CH=RH*2+4,SH=RH+4,X=r=>r*(CW+GX),P={};
+ let cy=HD;
+ const place=(r,j)=>{const mt=R[r][j];let top,h;
+  if(r===0){h=mt.bye?SH:CH;top=cy;cy+=h+GY;}
+  else{const c=(place(r-1,2*j)+place(r-1,2*j+1))/2;h=CH;top=c-h/2;}
+  P[r+'-'+j]={top,h};return top+h/2;};
+ const fc=place(NR-1,0),champId=R[NR-1][0].w;
+ let html='',svg='',H=cy;
+ const box=(cls,x,y,w,inner)=>`<div class="bk-c${cls}" style="left:${x}px;top:${y}px;width:${w}px">${inner}</div>`;
+ const now=(x,y)=>`<i class="bk-now" style="left:${x+10}px;top:${y-11}px">つぎの試合</i>`;
+ for(let r=0;r<NR;r++){
+  html+=`<div class="bk-h" style="left:${X(r)}px;width:${CW}px">${L.roundName(T,r)}</div>`;
+  R[r].forEach((mt,j)=>{
+   const p=P[r+'-'+j];H=Math.max(H,p.top+p.h);
+   if(mt.bye)html+=box(' seed',X(r),p.top,CW,bkRow(mt.a,null)+'<i class="bk-seed">シード</i>');
+   else{html+=box(mt===curM?' cur':'',X(r),p.top,CW,bkRow(mt.a,mt)+bkRow(mt.b,mt));if(mt===curM)html+=now(X(r),p.top);}
+   if(r>0)[0,1].forEach(k=>{
+    const ch=R[r-1][2*j+k],q=P[(r-1)+'-'+(2*j+k)],x1=X(r-1)+CW,y1=q.top+q.h/2,x2=X(r),y2=p.top+2+RH/2+k*RH;
+    const c=ch.w==null?'':champId!=null&&ch.w===champId?'gold':ch.bye?'on seed':'on';
+    svg+=`<path class="${c}" d="M${x1} ${y1}H${x1+GX/2}V${y2}H${x2}"/>`;
+   });
+  });
+ }
+ const xc=X(NR);
+ html+=`<div class="bk-h gold" style="left:${xc}px;width:${CWc}px">優勝</div>`+box(' champ-c'+(champId!=null?' won':''),xc,fc-SH/2,CWc,bkRow(champId,null));
+ svg+=`<path class="${champId!=null?'gold':''}" d="M${X(NR-1)+CW} ${fc}H${xc}"/>`;
+ if(T.third){
+  const t=T.third,ty=fc+CH/2+44;
+  html+=`<div class="bk-h sm" style="left:${X(NR-1)}px;top:${ty-27}px;width:${CW}px">3位決定戦</div>`+box(t===curM?' cur':'',X(NR-1),ty,CW,bkRow(t.a,t)+bkRow(t.b,t));
+  if(t===curM)html+=now(X(NR-1),ty);
+  H=Math.max(H,ty+CH);
+ }
+ const W=xc+CWc+4;H+=6;
+ return `<div class="bk-scroll"><div class="bk" style="width:${W}px;height:${H}px;--rh:${RH}px"><svg width="${W}" height="${H}" aria-hidden="true">${svg}</svg>${html}</div></div>`;
+}
+/* 再描画しても横スクロール位置を保ち、つぎの試合が見える位置にする */
+let BKCUR=false;
+function fixBk(x){
+ const sc=$('.bk-scroll');if(!sc){BKCUR=false;return;}
+ const c=sc.querySelector('.bk-c.cur'),ended=BKCUR&&!c;BKCUR=!!c;
+ if(x!=null&&!ended)sc.scrollLeft=x;else if(!c)sc.scrollLeft=sc.scrollWidth;
+ if(c){const l=c.offsetLeft,r=l+c.offsetWidth;if(l<sc.scrollLeft||r>sc.scrollLeft+sc.clientWidth)sc.scrollLeft=Math.max(0,l-24);}
+}
 function vTour(){
  const H=S.host,T=H.tour,nx=L.nextMatch(T);
  const all=[...T.rounds.flat(),...(T.third?[T.third]:[])].filter(m=>!m.bye);const done=all.filter(m=>m.w!=null).length;
  const curM=nx?L.getMatch(T,nx):null;
- const cols=roundsHTML(T,curM);
- let top='';
+  let top='';
  if(nx){const a=ent(curM.a),b=ent(curM.b);top=`<section class="card"><p class="sub">つぎの試合・${L.roundName(T,nx.r)}</p>${vsHTML(a,b)}<div class="row"><button class="btn pri" data-a="play">この試合を観る</button><button class="btn ${H.auto?'on':''}" data-a="auto">${H.auto?'オート進行中':'オート進行'}</button><button class="btn" data-a="ask-quick">残りを一気に決める</button></div></section>`;}
  else top=champ(T);
- return `<div class="wrap wide"><div class="topbar"><button class="link" data-a="ask-backhost">← 登録にもどる</button><span class="sub">試合 ${done}/${all.length}</span></div><h2 class="pageh">${esc(H.name)}</h2>${H.net?`<p class="jstat">大会番号 <b>${esc(H.room)}</b><span id="netst" class="netst ${NET.st==='open'?'on':NET.st==='err'?'ng':''}">${esc(netStatusText())}</span></p>`:''}${top}<div class="rounds">${cols}</div>${nx?'':ptsCard(true)}<p class="foot"><button class="link" data-a="ask-redraw">組み合わせを引き直す</button></p></div>`;
+ return `<div class="wrap wide"><div class="topbar"><button class="link" data-a="ask-backhost">← 登録にもどる</button><span class="sub">試合 ${done}/${all.length}</span></div><h2 class="pageh">${esc(H.name)}</h2>${H.net?`<p class="jstat">大会番号 <b>${esc(H.room)}</b><span id="netst" class="netst ${NET.st==='open'?'on':NET.st==='err'?'ng':''}">${esc(netStatusText())}</span></p>`:''}${top}${bracketHTML(T,curM)}${nx?'':ptsCard(true)}<p class="foot"><button class="link" data-a="ask-redraw">組み合わせを引き直す</button></p></div>`;
 }
 const vsHTML=(a,b)=>`<div class="vs"><div><div class="pic">${monSVG(a)}</div><b>${esc(a.n)}</b><small>${avTag(a)}${esc(a.b)}</small></div><span class="x">VS</span><div><div class="pic">${monSVG(b)}</div><b>${esc(b.n)}</b><small>${avTag(b)}${esc(b.b)}</small></div></div>`;
-function roundsHTML(T,curM){
- return T.rounds.map((rd,r)=>{const real=rd.filter(m=>!m.bye),byes=rd.filter(m=>m.bye);return `<div class="rcol"><h3>${L.roundName(T,r)}</h3>${byes.length?`<p class="seeds">シード：${byes.map(m=>esc(ent(m.a)?.n)).join('、')}</p>`:''}${real.map(m=>mcard(m,m===curM)).join('')}</div>`;}).join('')+(T.third?`<div class="rcol"><h3>3位決定戦</h3>${mcard(T.third,T.third===curM)}</div>`:'');
-}
 function champ(T,watch,pts){
  const rk=L.ranking(T),w=ent(rk[0]?.id);if(!w)return '';
  const P=pts===undefined?ptsOf(S.host):pts,on=usePts(P);
@@ -2222,7 +2299,7 @@ function render(){
  if(v==='tour'&&!S.host.tour)S.view='host';
  const h={gate:vGate,title:vTitle,birth:vBirth,ranch:vRanch,status:vStatus,finish:vFinish,box:vBox,join:vJoin,host:vHost,tour:vTour}[S.view]||vTitle;
  const keepHc=$('#hc')?.value;
- app.dataset.view=S.view;app.innerHTML=h();if(keepHc){const el=$('#hc');if(el)el.value=keepHc;}renderModal();save();netSync();
+ const bkx=$('.bk-scroll')?.scrollLeft;app.dataset.view=S.view;app.innerHTML=h();fixBk(bkx);if(keepHc){const el=$('#hc');if(el)el.value=keepHc;}renderModal();save();netSync();
 }
 function go(v){if(v==='ranch'){ranchSection='main';ranchTab=0;ranchPick=null;}S.view=v;render();window.scrollTo(0,0);}
 function ask(t,msg,yes,yl,nl){S.queue.unshift({k:'confirm',t,msg,yes,yl,nl});renderModal();}
@@ -2552,7 +2629,7 @@ function vJoin(){
    const curM=nx?L.getMatch(T,nx):null;
    if(curM){const a=ent(curM.a),b=ent(curM.b);if(a&&b)body+=`<section class="card"><p class="sub">つぎの試合・${L.roundName(T,nx.r)}</p>${vsHTML(a,b)}<p class="hint" style="text-align:center">主催者が試合を始めると、この画面で観戦できます。</p></section>`;}
    else body+=champ(T,true,D.pts&&typeof D.pts==='object'?D.pts:{});
-   body+=`<div class="rounds">${roundsHTML(T,curM)}</div>`;
+   body+=bracketHTML(T,curM);
   }
  }catch(e){body+='<p class="empty">組み合わせ表を表示できませんでした。</p>';}
  finally{ENS=null;MEID=null;}
