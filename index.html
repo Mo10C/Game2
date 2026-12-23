@@ -209,6 +209,17 @@ label.f{display:block;font-weight:800;margin:14px 0 6px}
 .bk-r .w small{display:block;font-size:10px;color:var(--sub);margin-top:2px}
 .pav{position:relative;flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;overflow:hidden;background:hsl(var(--h,190) 70% 86%);color:hsl(var(--h,190) 45% 28%);font-weight:900;font-size:13px;box-shadow:0 0 0 1.5px #fff,0 0 0 3px #8fc9e8}
 .pav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.seedcard{margin-top:16px}
+.seedcard .row .btn.sm{min-height:40px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px 14px;margin-top:12px;max-height:560px;overflow:auto;padding:4px}
+.slot .slh{margin:0 0 4px;font-size:12px;font-weight:800;color:var(--sub)}
+.slot .bk-c{position:relative;--rh:46px}
+.slot .bk-c.seed .bk-r{padding-right:8px}
+.bk-r.sl{width:100%;font:inherit;color:inherit;text-align:left;background:none;border:0;cursor:default}
+button.bk-r.sl{cursor:pointer}
+button.bk-r.sl:hover{background:#eef8f4}
+.bk-r.sl.picked{background:#ffe08a;box-shadow:inset 4px 0 0 var(--tomato)}
+.bk-r .pw{flex:none;font-weight:900;font-size:13px;color:var(--deep);font-variant-numeric:tabular-nums}
 .pav.cpu{background:#e3e7ea;color:#56646c;font-size:9px;box-shadow:0 0 0 1.5px #fff,0 0 0 3px #c3cbd1}
 .pav.q{background:#f1f6f4;color:#a3bab2;box-shadow:none;border:1.5px dashed #b4ccc4}
 @media(max-width:700px){.pav{width:25px;height:25px;font-size:12px}.bk-r{gap:6px;padding:0 6px}.bk-r .nm b{font-size:13px}.bk-r .nm small{font-size:10.5px}.bk-c.seed .bk-r{padding-right:46px}}
@@ -1117,14 +1128,28 @@ function battle(A,B,seed){
  push({k:'end',w:winner,r:reason});
  return {winner,reason,ev,dur:Math.round(t*10)/10,hp:[F[0].hp,F[1].hp],max:[F[0].max,F[1].max]};
 }
-function makeTour(ids,seed){
- const R=rng(seed),a=ids.slice();
- for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
- const N=a.length;let P=1;while(P<N)P*=2;
+// 1回戦の枠：true=試合、false=シード（1回戦なし）
+function slotPlan(N){
+ let P=1;while(P<N)P*=2;
  const pairs=P/2,nm=N-pairs,idx=new Set();
  for(let k=0;k<nm;k++)idx.add(Math.floor((k+.5)*pairs/nm));
- let q=0;const r1=[];
- for(let p=0;p<pairs;p++){if(idx.has(p))r1.push({a:a[q++],b:a[q++],w:null});else r1.push({a:a[q++],b:null,w:null});}
+ return Array.from({length:pairs},(_,p)=>idx.has(p));
+}
+// 戦闘力（総合）が近い子どうしが当たる並び。シードは総合が高い子から。
+function nearOrder(es,seed){
+ const R=rng(seed),key=new Map(es.map(e=>[e.i,R()]));
+ const s=es.slice().sort((x,y)=>total(y.st)-total(x.st)||key.get(x.i)-key.get(y.i));
+ const plan=slotPlan(es.length),nb=plan.filter(m=>!m).length,byes=s.slice(0,nb),rest=s.slice(nb),out=[];
+ let bi=0,ri=0;
+ for(const m of plan){if(m){out.push(rest[ri].i,rest[ri+1].i);ri+=2;}else out.push(byes[bi++].i);}
+ return out;
+}
+// keep=1 のときは ids の並びのまま枠に入れる（くじ引きしない）
+function makeTour(ids,seed,keep){
+ const R=rng(seed),a=ids.slice();
+ if(!keep)for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+ const N=a.length,plan=slotPlan(N),pairs=plan.length;
+ let q=0;const r1=plan.map(m=>m?{a:a[q++],b:a[q++],w:null}:{a:a[q++],b:null,w:null});
  const rounds=[r1];let n=pairs/2;while(n>=1){rounds.push(Array.from({length:n},()=>({a:null,b:null,w:null})));n/=2;}
  const T={seed,N,rounds,third:N>=4?{a:null,b:null,w:null}:null};
  r1.forEach((mt,j)=>{if(mt.b===null){mt.w=mt.a;mt.bye=1;adv(T,0,j);}});
@@ -1158,7 +1183,7 @@ function ranking(T){
  for(let r=L-(T.third?3:2);r>=0;r--){const best=Math.pow(2,L-r);for(const mt of T.rounds[r]){if(mt.bye||mt.w==null)continue;out.push({p:best>=T.N?'1回戦敗退':'ベスト'+best,id:mt.w===mt.a?mt.b:mt.a});}}
  return out;
 }
-G.LM={BR,EVW,PRE1,PRE2,EVT,techOf,brOf,formName,nextName,apt,brScore,evolve,K,STN,STC,GR,PEAK,RN,SP,PE,TR,PL,FD,EV,clamp,norm,hs,rng,kwh,monthIdx,total,rank,birth,growth,growthTag,pkOf,train,rest,expedition,act,needFood,foodChoices,eat,toEntry,toCode,fromCode,autoTrain,cpu,sparOpp,sparRewards,battle,makeTour,nextMatch,getMatch,matchSeed,applyResult,roundName,ranking};
+G.LM={BR,EVW,PRE1,PRE2,EVT,techOf,brOf,formName,nextName,apt,brScore,evolve,K,STN,STC,GR,PEAK,RN,SP,PE,TR,PL,FD,EV,clamp,norm,hs,rng,kwh,monthIdx,total,rank,birth,growth,growthTag,pkOf,train,rest,expedition,act,needFood,foodChoices,eat,toEntry,toCode,fromCode,autoTrain,cpu,sparOpp,sparRewards,battle,slotPlan,nearOrder,makeTour,nextMatch,getMatch,matchSeed,applyResult,roundName,ranking};
 Object.assign(G.LM,{statRank,statLimits,totalLimits,grades,styles,effects,skillProgress,learnSkills,SIGNATURE_START});
 // トレーニング・修行の予想（成功時の伸び幅）と確率。ボタンを1回押したときの表示用
 function trainOdds(m){const P=pm(m),great=.12+P.great;let fail=.17+P.fail;if(m.fat>50)fail+=(m.fat-50)/140;const rush=m.rushChain?.6:.1;if(m.dream)return {rush,great:1-rush,fail:0};return {rush,great:(1-rush)*Math.min(1,great),fail:(1-rush)*Math.max(0,Math.min(fail,1-great))};}
@@ -2174,6 +2199,40 @@ function ptsCard(done){
  <div class="ptgrid">${PT_ROWS.map(k=>{const off=n>=2&&!used.includes(k);return `<label class="${off?'off':''}"${off?' title="今の人数ではこの順位は出ません"':''}><span>${k}</span><input class="ptin" type="number" min="0" max="999" step="1" inputmode="numeric" data-pt="${k}" value="${ptOf(P,k)}" aria-label="${k}のポイント"><i>pt</i></label>`;}).join('')}</div>
  <div class="row"><button class="btn" data-a="ptreset">はじめの配点にもどす</button><button class="btn" data-a="ptzero">ポイントを使わない</button></div></section>`;
 }
+/* ---------- 組み合わせの決め方 ---------- */
+const SEEDM={rand:'ランダム',near:'戦闘力が近い順',manual:'自分で決める'};
+const seedMode=H=>SEEDM[H.seedMode]?H.seedMode:'rand';
+let SPICK=null;
+function syncOrder(H){
+ const ids=H.entries.map(e=>e.i),has=new Set(ids),o=(Array.isArray(H.order)?H.order:[]).filter(i=>has.has(i));
+ for(const i of ids)if(!o.includes(i))o.push(i);
+ H.order=[...new Set(o)];return H.order;
+}
+function seedOrder(H){const m=seedMode(H);return m==='near'?L.nearOrder(H.entries,1):m==='manual'?syncOrder(H).slice():null;}
+function newTour(H){
+ const seed=Math.floor(Math.random()*4294967296),o=seedOrder(H);
+ return o?L.makeTour(o,seed,1):L.makeTour(H.entries.map(e=>e.i),seed);
+}
+function slotRow(id,k,edit){
+ const e=ent(id);if(!e)return '';
+ const inner=`${pIcon(e)}<span class="nm"><b>${esc(e.cpu?e.n:e.b)}</b><small>${esc(e.cpu?'CPU':e.n)}</small></span><span class="pw">${L.total(e.st)}</span>`;
+ return edit?`<button class="bk-r sl${SPICK===k?' picked':''}" data-a="slotpick" data-v="${k}" aria-pressed="${SPICK===k}">${inner}</button>`:`<div class="bk-r sl">${inner}</div>`;
+}
+function seedCard(){
+ const H=S.host,n=H.entries.length,m=seedMode(H);
+ const btns=Object.entries(SEEDM).map(([k,v])=>`<button class="btn sm${m===k?' on':''}" data-a="seedmode" data-v="${k}" aria-pressed="${m===k}">${v}</button>`).join('');
+ const hint={rand:'始めるときに、くじ引きで決めます。',near:'戦闘力（総合）が近い子どうしが当たります。1回戦がない「シード」には、戦闘力が高い子から入ります。',manual:'名前を2つタップすると、場所が入れかわります。'}[m];
+ let pv='';
+ if(m!=='rand'&&n>=2){
+  if(SPICK!=null&&SPICK>=n)SPICK=null;
+  const o=seedOrder(H),plan=L.slotPlan(n),edit=m==='manual';let q=0,no=0;
+  pv=`${edit?'<div class="row"><button class="btn sm" data-a="seedfill" data-v="rand">ランダムに並べる</button><button class="btn sm" data-a="seedfill" data-v="near">戦闘力が近い順に並べる</button></div>':''}<div class="slots">${plan.map(isM=>{
+   if(isM){const a=q++,b=q++;no++;return `<div class="slot"><p class="slh">第${no}試合</p><div class="bk-c">${slotRow(o[a],a,edit)}${slotRow(o[b],b,edit)}</div></div>`;}
+   const a=q++;return `<div class="slot"><p class="slh">シード（2回戦から）</p><div class="bk-c seed">${slotRow(o[a],a,edit)}</div></div>`;
+  }).join('')}</div><p class="hint">右の数字は戦闘力（総合）です。</p>`;
+ }else if(m!=='rand')pv='<p class="empty">2体以上になると、組み合わせがここに出ます。</p>';
+ return `<section class="card seedcard"><h3>組み合わせの決め方</h3><div class="row">${btns}</div><p class="hint">${hint}</p>${pv}</section>`;
+}
 function entryRows(es){return `<table class="etab"><tbody>${es.map((e,i)=>`<tr><td class="mini">${monSVG(e)}</td><td><b>${esc(e.n)}</b><small>${avTag(e)}${esc(e.b)}・${esc(L.formName(e))}</small><span class="etags">${entryTags(e)}</span></td><td class="n">${L.total(e.st)}<small>ランク${L.rank(L.total(e.st))}</small></td><td><button class="xbtn" data-a="delent" data-v="${i}" aria-label="${esc(e.n)}を外す">×</button></td></tr>`).join('')}</tbody></table>`;}
 function vHost(){
  const H=S.host,n=H.entries.length;
@@ -2196,8 +2255,9 @@ function vHost(){
  <div class="entries">${n?entryRows(H.entries):'<p class="empty">まだ誰もいません。CPUを入れて試すこともできます。</p>'}</div>
  ${mine.length?`<div class="row tight"><select id="hbox" aria-label="自分の保存したモンスター">${mine.map(x=>`<option value="${x.id}">${esc(x.m.n)}（${esc(L.formName(x.m))}・総合${L.total(x.m.st)}）</option>`).join('')}</select><button class="btn" data-a="addmine">自分の子を追加</button></div>`:''}
  <div class="row"><input id="hcpu" class="num" type="number" min="1" max="32" value="${H.cpuN}" aria-label="追加するCPUの数"><button class="btn" data-a="addcpu">CPUを追加</button>${n?'<button class="btn" data-a="ask-clear">全員消す</button>':''}</div></section></div>
+ ${seedCard()}
  ${ptsCard()}
- <div class="startbar"><button class="btn pri big" data-a="start" ${n<2?'disabled':''}>トーナメントを始める（${n}体）</button></div></div>`;
+ <div class="startbar"><button class="btn pri big" data-a="start" ${n<2?'disabled':''}>トーナメントを始める（${n}体・${SEEDM[seedMode(H)]}）</button></div></div>`;
 }
 let ENS=null,MEID=null;
 const ent=id=>(ENS||S.host.entries).find(e=>e.i===id);
@@ -2274,7 +2334,7 @@ function vTour(){
   let top='';
  if(nx){const a=ent(curM.a),b=ent(curM.b);top=`<section class="card"><p class="sub">つぎの試合・${L.roundName(T,nx.r)}</p>${vsHTML(a,b)}<div class="row"><button class="btn pri" data-a="play">この試合を観る</button><button class="btn ${H.auto?'on':''}" data-a="auto">${H.auto?'オート進行中':'オート進行'}</button><button class="btn" data-a="ask-quick">残りを一気に決める</button></div></section>`;}
  else top=champ(T);
- return `<div class="wrap wide"><div class="topbar"><button class="link" data-a="ask-backhost">← 登録にもどる</button><span class="sub">試合 ${done}/${all.length}</span></div><h2 class="pageh">${esc(H.name)}</h2>${H.net?`<p class="jstat">大会番号 <b>${esc(H.room)}</b><span id="netst" class="netst ${NET.st==='open'?'on':NET.st==='err'?'ng':''}">${esc(netStatusText())}</span></p>`:''}${top}${bracketHTML(T,curM)}${nx?'':ptsCard(true)}<p class="foot"><button class="link" data-a="ask-redraw">組み合わせを引き直す</button></p></div>`;
+ return `<div class="wrap wide"><div class="topbar"><button class="link" data-a="ask-backhost">← 登録にもどる</button><span class="sub">試合 ${done}/${all.length}</span></div><h2 class="pageh">${esc(H.name)}</h2>${H.net?`<p class="jstat">大会番号 <b>${esc(H.room)}</b><span id="netst" class="netst ${NET.st==='open'?'on':NET.st==='err'?'ng':''}">${esc(netStatusText())}</span></p>`:''}${top}${bracketHTML(T,curM)}${nx?'':ptsCard(true)}${seedMode(H)==='rand'?'<p class="foot"><button class="link" data-a="ask-redraw">組み合わせを引き直す</button></p>':''}</div>`;
 }
 const vsHTML=(a,b)=>`<div class="vs"><div><div class="pic">${monSVG(a)}</div><b>${esc(a.n)}</b><small>${avTag(a)}${esc(a.b)}</small></div><span class="x">VS</span><div><div class="pic">${monSVG(b)}</div><b>${esc(b.n)}</b><small>${avTag(b)}${esc(b.b)}</small></div></div>`;
 function champ(T,watch,pts){
@@ -2731,7 +2791,10 @@ const A={
  addcpu:addCpu,
  delent:b=>{S.host.entries.splice(+b.dataset.v,1);S.host.tour=null;render();},
  'ask-clear':()=>ask('全員消す？','登録したモンスターがすべて消えます。','clear','全員消す'),
- start:()=>{const H=S.host;if(H.entries.length<2)return;H.tour=L.makeTour(H.entries.map(e=>e.i),Math.floor(Math.random()*4294967296));go('tour');},
+ start:()=>{const H=S.host;if(H.entries.length<2)return;SPICK=null;H.tour=newTour(H);go('tour');},
+ seedmode:b=>{const H=S.host,v=b.dataset.v;if(!SEEDM[v])return;if(v==='manual'&&seedMode(H)!=='manual')H.order=seedMode(H)==='near'?L.nearOrder(H.entries,1):syncOrder(H).slice();H.seedMode=v;SPICK=null;render();},
+ seedfill:b=>{const H=S.host;H.order=b.dataset.v==='near'?L.nearOrder(H.entries,1):L.makeTour(H.entries.map(e=>e.i),Math.floor(Math.random()*4294967296)).rounds[0].flatMap(m=>m.b==null?[m.a]:[m.a,m.b]);SPICK=null;render();},
+ slotpick:b=>{const H=S.host,k=+b.dataset.v,o=syncOrder(H);if(SPICK==null){SPICK=k;}else{if(SPICK!==k&&o[SPICK]!=null&&o[k]!=null)[o[SPICK],o[k]]=[o[k],o[SPICK]];SPICK=null;}render();},
  play:()=>playNext(),
  auto:()=>{S.host.auto=!S.host.auto;render();if(S.host.auto&&!BT)playNext();},
  'ask-quick':()=>ask('残りを一気に決める？','バトルを観ずに、残りの試合の結果をすべて出します。','quick','一気に決める'),
@@ -2744,7 +2807,7 @@ const A={
   else if(v==='clear'){S.host.entries=[];S.host.tour=null;S.hmsg='';render();}
   else if(v==='quick')quickAll();
   else if(v==='backhost'){S.host.tour=null;S.host.auto=false;go('host');}
-  else if(v==='redraw'){const H=S.host;H.tour=L.makeTour(H.entries.map(e=>e.i),Math.floor(Math.random()*4294967296));render();}
+  else if(v==='redraw'){const H=S.host;H.tour=newTour(H);render();}
   else render();},
  spd:b=>{S.speed=+b.dataset.v;if(BT&&BT.o.net)netSend({t:'spd',v:S.speed});document.querySelectorAll('[data-a=spd]').forEach(x=>x.classList.toggle('on',+x.dataset.v===S.speed));save();},
  bskip:()=>{if(BT&&BT.o.net)netSend({t:'skip'});if(BT){(BT.tm||[]).forEach(clearTimeout);BT.tm=[];}bfinish();},
