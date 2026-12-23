@@ -713,3 +713,40 @@ input.locked{background:#eef5f7;color:#3e5b6e;cursor:default}
 .quit-chip{padding:4px 11px;color:#a5463f;font-size:12px;cursor:pointer;opacity:.85}
 .quit-chip:hover{opacity:1}
 .quit-chip:disabled{opacity:.5;cursor:default}
+
+/* ---------- 大会：ログインしている人のアイコンと順位ポイント ---------- */
+.topbar .host-acc{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--sub,#557089)}
+.topbar .host-acc b{color:var(--ink,#1b2a1d)}
+.host-acc .acc-av{width:30px;height:30px}
+.ent-people{margin:10px 0 4px;padding:10px 12px;border-radius:14px;background:light-dark(#eef8ff,#16263a);border:1px solid light-dark(#cfe6f4,#2c4766)}
+.ent-people .sub{margin:0 0 8px}
+.ent-people .sub b{font-size:16px}
+.ppl{display:flex;flex-wrap:wrap;gap:8px}
+.ppl-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:light-dark(#fff,#0f1b2b);border:1px solid light-dark(#d6e9f3,#2c4766);font-size:13px;font-weight:700;max-width:12em}
+.ppl-chip.me{border-color:#f2b632;background:light-dark(#fff8e0,#33290c)}
+.ppl-chip .acc-av{width:28px;height:28px;box-shadow:none}
+.ppl-chip .acc-av .acc-ini{font-size:13px}
+.ppl-chip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.etab .ent-av{width:22px;height:22px;vertical-align:-6px;margin-right:5px}
+.etags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.etag{font-style:normal;font-size:11px;font-weight:800;line-height:1;padding:3px 7px;border-radius:999px;background:light-dark(#eef1f4,#26303a);color:light-dark(#55606b,#b9c4ce)}
+.etag.on{background:light-dark(#dcf3e7,#16382a);color:light-dark(#1d7a4c,#8fe0b6)}
+.etag.me{background:light-dark(#fff0c2,#3a3010);color:light-dark(#8a6100,#f3cf6a)}
+.etag.cpu{background:light-dark(#ece8f6,#2a2540);color:light-dark(#5b4f86,#c3b8f0)}
+.mside .ent-av{width:20px;height:20px;vertical-align:-5px}
+.vs .ent-av{width:26px;height:26px;vertical-align:-8px}
+.ptgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px;margin:6px 0 4px}
+.ptgrid label{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;background:light-dark(#f6f8f2,#1b2418);border:1px solid var(--line,#dde5d8)}
+.ptgrid label span{flex:1;font-weight:800;font-size:14px;white-space:nowrap}
+.ptgrid input{width:4.2em;text-align:right;font-size:16px;padding:4px 6px}
+.ptgrid i{font-style:normal;font-size:12px;color:var(--sub,#557089)}
+.rank .rw{flex:1;min-width:0;display:flex;align-items:center;gap:2px}
+.rank .rw>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .rw small{font-size:12px;opacity:.75}
+.rank .ent-av{width:20px;height:20px;vertical-align:-5px}
+.rank .pt{white-space:nowrap;font-size:18px;font-variant-numeric:tabular-nums}
+.rank .pt i{font-style:normal;font-size:12px;margin-left:2px}
+.champ .ptcap{margin-top:10px;font-size:13px}
+.rank.withpt li{align-items:center}
+.ptgrid label.off{opacity:.45}
+.ptgrid label.off span::after{content:"（出ない）";font-size:11px;font-weight:700;margin-left:2px}

@@ -2103,13 +2103,42 @@ function guideText(){const H=S.host;if(H.guide!=null)return H.guide;const u=H.ne
 2. 合言葉「${H.kw||'（未設定）'}」を入れてモンスターを誕生させる（何体育ててもOK）
 `+(H.net&&H.room?`3. 育て終わったら「大会に参加する」→ 大会番号「${H.room}」を入れて、出す子を選ぶ${u?'\n参加用リンク：'+u:''}`:'3. 育て終わったら、出したい子の大会用コードを主催者に送る')+`
 育成は約15分。運まかせなので、誰でも優勝できます！`;}
-function entryRows(es){return `<table class="etab"><tbody>${es.map((e,i)=>`<tr><td class="mini">${monSVG(e)}</td><td><b>${esc(e.n)}</b><small>${avTag(e)}${esc(e.b)}・${esc(L.formName(e))}${e.pid?'・ネット参加':''}</small></td><td class="n">${L.total(e.st)}<small>ランク${L.rank(L.total(e.st))}</small></td><td><button class="xbtn" data-a="delent" data-v="${i}" aria-label="${esc(e.n)}を外す">×</button></td></tr>`).join('')}</tbody></table>`;}
+/* ---------- 順位ポイント（その大会の結果に表示。配点は主催画面で自由に変えられる） ---------- */
+const PT_ROWS=['優勝','準優勝','3位','4位','ベスト8','ベスト16','ベスト32','1回戦敗退'];
+const PT_DEF={'優勝':10,'準優勝':7,'3位':5,'4位':4,'ベスト8':2,'ベスト16':1,'ベスト32':1,'1回戦敗退':1};
+const ptsOf=H=>Object.assign({},PT_DEF,H&&H.pts||{});
+const usePts=P=>!!P&&Object.values(P).some(v=>Number(v)>0);
+const ptOf=(P,label)=>Math.max(0,Number(P&&P[label])||0);
+// エントリー数で実際に出る順位（L.ranking と同じ決まり）
+function usedPtRows(n){
+ if(n<2)return [];
+ let P=1,L=0;while(P<n){P*=2;L++;}
+ const out=['優勝','準優勝'];if(n>=4)out.push('3位','4位');
+ for(let r=L-(n>=4?3:2);r>=0;r--){const best=Math.pow(2,L-r),k=best>=n?'1回戦敗退':'ベスト'+best;if(!out.includes(k))out.push(k);}
+ return out;
+}
+// ログインして参加した人（Discordアイコンあり）
+const loggedIn=e=>!!(e&&(e.av||(e.pid&&String(e.pid).startsWith('u_'))||e.own));
+function entryTags(e){return [e.own?'<i class="etag me">主催</i>':'',e.cpu?'<i class="etag cpu">CPU</i>':'',!e.own&&loggedIn(e)?'<i class="etag on">ログイン</i>':'',e.pid&&!loggedIn(e)?'<i class="etag">ネット参加</i>':''].join('');}
+function peopleStrip(es){
+ const seen=new Set(),ppl=[];
+ for(const e of es){if(!loggedIn(e))continue;const k=e.pid||('own:'+e.b);if(seen.has(k))continue;seen.add(k);ppl.push(e);}
+ if(!ppl.length)return '';
+ return `<div class="ent-people"><p class="sub">ログインして参加している人 <b>${ppl.length}</b>人</p><div class="ppl">${ppl.map(e=>`<span class="ppl-chip${e.own?' me':''}"><span class="acc-av">${avIn(e.av,e.b)}</span><span class="nm">${esc(e.b)}</span></span>`).join('')}</div></div>`;
+}
+function ptsCard(done){
+ const P=ptsOf(S.host),n=S.host.entries.length,used=usedPtRows(n);
+ return `<section class="card"><h3>順位ポイント</h3><p class="hint" style="margin-top:0">${done?'配点を変えると、上の結果のポイントもすぐ変わります。':'大会が終わると、結果に順位ごとのポイントを表示します。'}全部0にすると表示しません。${n>=2?`<br>今のエントリー（${n}体）で出る順位：${used.join('・')}`:''}</p>
+ <div class="ptgrid">${PT_ROWS.map(k=>{const off=n>=2&&!used.includes(k);return `<label class="${off?'off':''}"${off?' title="今の人数ではこの順位は出ません"':''}><span>${k}</span><input class="ptin" type="number" min="0" max="999" step="1" inputmode="numeric" data-pt="${k}" value="${ptOf(P,k)}" aria-label="${k}のポイント"><i>pt</i></label>`;}).join('')}</div>
+ <div class="row"><button class="btn" data-a="ptreset">はじめの配点にもどす</button><button class="btn" data-a="ptzero">ポイントを使わない</button></div></section>`;
+}
+function entryRows(es){return `<table class="etab"><tbody>${es.map((e,i)=>`<tr><td class="mini">${monSVG(e)}</td><td><b>${esc(e.n)}</b><small>${avTag(e)}${esc(e.b)}・${esc(L.formName(e))}</small><span class="etags">${entryTags(e)}</span></td><td class="n">${L.total(e.st)}<small>ランク${L.rank(L.total(e.st))}</small></td><td><button class="xbtn" data-a="delent" data-v="${i}" aria-label="${esc(e.n)}を外す">×</button></td></tr>`).join('')}</tbody></table>`;}
 function vHost(){
  const H=S.host,n=H.entries.length;
  const u=H.room?joinUrl(H.room):'',mine=(S.box||[]).filter(x=>!H.kw||L.kwh(x.m.kw)===L.kwh(H.kw)).sort((a,b)=>L.total(b.m.st)-L.total(a.m.st));
  const net=H.net?`<div class="netrow"><div><p class="sub">大会番号</p><p class="roomcode">${esc(H.room)}</p></div><div><p id="netst" class="netst ${NET.st==='open'?'on':NET.st==='err'?'ng':''}">${esc(netStatusText())}</p>${u?`<div class="row tight"><input id="jurl" class="urlin" type="text" readonly value="${esc(u)}" aria-label="参加用リンク"><button class="btn sm" data-a="copy" data-t="#jurl">リンクをコピー</button></div>`:''}<div class="row"><button class="btn" data-a="netclose">受付をやめる</button>${NET.st==='err'?'<button class="btn pri" data-a="netopen">もう一度ためす</button>':''}</div></div></div><p class="hint">参加者はゲームを開いて「大会に参加する」→ 大会番号を入れると、保存したモンスターを選んでエントリーできます。試合も自分のスマホで観戦できます。このページを閉じると通信が切れますが、開き直すと自動でつなぎ直します。</p>`
   :`<p style="margin:0">受付を始めると「大会番号」が出ます。参加者はゲームを開いて番号を入れるだけで、保存したモンスターを選んでエントリーできます。試合も自分のスマホで観戦できます。</p><div class="row"><button class="btn pri" data-a="netopen">参加受付を始める</button></div><p class="hint">受付できるのは、このページを開いている間だけです。</p>`;
- return `<div class="wrap wide"><div class="topbar"><button class="link" data-a="home">← タイトル</button></div><h2 class="pageh">大会を開く</h2>
+ return `<div class="wrap wide"><div class="topbar"><button class="link" data-a="home">← タイトル</button>${ACC?`<span class="host-acc"><span class="acc-av">${avIn(ACC.avatar,ACC.name)}</span><span>主催：<b>${esc(ACC.name)}</b></span></span>`:''}</div><h2 class="pageh">大会を開く</h2>
  <section class="card"><h3>スマホから参加してもらう</h3>${net}</section>
  <div class="hgrid"><section class="card"><h3>大会の設定</h3>
  <label class="f" for="hn">大会名</label><input id="hn" type="text" maxlength="30" value="${esc(H.name)}">
@@ -2121,9 +2150,11 @@ function vHost(){
  <section class="card"><h3>エントリー<span class="cnt">${n}体</span></h3>
  <textarea id="hc" rows="4" placeholder="コードで受けとった場合はここに貼りつけ（まとめて貼ってもOK）"></textarea>
  <div class="row"><button class="btn pri" data-a="addcodes">登録する</button></div><p class="hint">${esc(S.hmsg||'')}</p>
+ ${peopleStrip(H.entries)}
  <div class="entries">${n?entryRows(H.entries):'<p class="empty">まだ誰もいません。CPUを入れて試すこともできます。</p>'}</div>
  ${mine.length?`<div class="row tight"><select id="hbox" aria-label="自分の保存したモンスター">${mine.map(x=>`<option value="${x.id}">${esc(x.m.n)}（${esc(L.formName(x.m))}・総合${L.total(x.m.st)}）</option>`).join('')}</select><button class="btn" data-a="addmine">自分の子を追加</button></div>`:''}
  <div class="row"><input id="hcpu" class="num" type="number" min="1" max="32" value="${H.cpuN}" aria-label="追加するCPUの数"><button class="btn" data-a="addcpu">CPUを追加</button>${n?'<button class="btn" data-a="ask-clear">全員消す</button>':''}</div></section></div>
+ ${ptsCard()}
  <div class="startbar"><button class="btn pri big" data-a="start" ${n<2?'disabled':''}>トーナメントを始める（${n}体）</button></div></div>`;
 }
 let ENS=null,MEID=null;
@@ -2139,17 +2170,18 @@ function vTour(){
  let top='';
  if(nx){const a=ent(curM.a),b=ent(curM.b);top=`<section class="card"><p class="sub">つぎの試合・${L.roundName(T,nx.r)}</p>${vsHTML(a,b)}<div class="row"><button class="btn pri" data-a="play">この試合を観る</button><button class="btn ${H.auto?'on':''}" data-a="auto">${H.auto?'オート進行中':'オート進行'}</button><button class="btn" data-a="ask-quick">残りを一気に決める</button></div></section>`;}
  else top=champ(T);
- return `<div class="wrap wide"><div class="topbar"><button class="link" data-a="ask-backhost">← 登録にもどる</button><span class="sub">試合 ${done}/${all.length}</span></div><h2 class="pageh">${esc(H.name)}</h2>${H.net?`<p class="jstat">大会番号 <b>${esc(H.room)}</b><span id="netst" class="netst ${NET.st==='open'?'on':NET.st==='err'?'ng':''}">${esc(netStatusText())}</span></p>`:''}${top}<div class="rounds">${cols}</div><p class="foot"><button class="link" data-a="ask-redraw">組み合わせを引き直す</button></p></div>`;
+ return `<div class="wrap wide"><div class="topbar"><button class="link" data-a="ask-backhost">← 登録にもどる</button><span class="sub">試合 ${done}/${all.length}</span></div><h2 class="pageh">${esc(H.name)}</h2>${H.net?`<p class="jstat">大会番号 <b>${esc(H.room)}</b><span id="netst" class="netst ${NET.st==='open'?'on':NET.st==='err'?'ng':''}">${esc(netStatusText())}</span></p>`:''}${top}<div class="rounds">${cols}</div>${nx?'':ptsCard(true)}<p class="foot"><button class="link" data-a="ask-redraw">組み合わせを引き直す</button></p></div>`;
 }
 const vsHTML=(a,b)=>`<div class="vs"><div><div class="pic">${monSVG(a)}</div><b>${esc(a.n)}</b><small>${avTag(a)}${esc(a.b)}</small></div><span class="x">VS</span><div><div class="pic">${monSVG(b)}</div><b>${esc(b.n)}</b><small>${avTag(b)}${esc(b.b)}</small></div></div>`;
 function roundsHTML(T,curM){
  return T.rounds.map((rd,r)=>{const real=rd.filter(m=>!m.bye),byes=rd.filter(m=>m.bye);return `<div class="rcol"><h3>${L.roundName(T,r)}</h3>${byes.length?`<p class="seeds">シード：${byes.map(m=>esc(ent(m.a)?.n)).join('、')}</p>`:''}${real.map(m=>mcard(m,m===curM)).join('')}</div>`;}).join('')+(T.third?`<div class="rcol"><h3>3位決定戦</h3>${mcard(T.third,T.third===curM)}</div>`:'');
 }
-function champ(T,watch){
+function champ(T,watch,pts){
  const rk=L.ranking(T),w=ent(rk[0]?.id);if(!w)return '';
- return `<section class="champ"><div class="big">${monSVG(w)}</div><div><p class="k">優勝</p><h3>${esc(w.n)}</h3><p class="k">${avTag(w)}${esc(w.b)}の${esc(L.formName(w))}</p><ol class="rank">${rk.slice(0,8).map(r=>{const e=ent(r.id);return `<li><span class="p">${r.p}</span><span>${esc(e?.n)}（${esc(e?.b)}）</span></li>`;}).join('')}</ol>${watch?'':'<button class="btn" data-a="copyres">結果をコピー</button>'}</div></section>`;
+ const P=pts===undefined?ptsOf(S.host):pts,on=usePts(P);
+ return `<section class="champ"><div class="big">${monSVG(w)}</div><div><p class="k">優勝</p><h3>${esc(w.n)}</h3><p class="k">${avTag(w)}${esc(w.b)}の${esc(L.formName(w))}</p>${on?'<p class="k ptcap">順位ポイント</p>':''}<ol class="rank${on?' withpt':''}">${rk.map(r=>{const e=ent(r.id);return `<li><span class="p">${r.p}</span><span class="rw">${avTag(e)}<span>${esc(e?.n)}<small>（${esc(e?.b)}）</small></span></span>${on?`<b class="pt">${ptOf(P,r.p)}<i>pt</i></b>`:''}</li>`;}).join('')}</ol>${watch?'':'<button class="btn" data-a="copyres">結果をコピー</button>'}</div></section>`;
 }
-function resultsText(){const T=S.host.tour,rk=L.ranking(T);return `【${S.host.name} 結果】\n`+rk.map(r=>{const e=ent(r.id);return `${r.p}：${e?.n}（${e?.b}・${e?L.formName(e):''}）`;}).join('\n');}
+function resultsText(){const T=S.host.tour,rk=L.ranking(T),P=ptsOf(S.host),on=usePts(P);return `【${S.host.name} 結果】\n`+rk.map(r=>{const e=ent(r.id);return `${r.p}：${e?.n}（${e?.b}・${e?L.formName(e):''}）${on?'　'+ptOf(P,r.p)+'pt':''}`;}).join('\n');}
 
 /* ---------- モーダル ---------- */
 function mBody(q){
@@ -2417,7 +2449,7 @@ async function hostOpen(){
 }
 function hostKill(off){clearTimeout(NET.tm);const p=NET.peer;NET.peer=null;for(const x of NET.conns.values())try{x.c.close();}catch(e){}NET.conns.clear();if(p)try{p.destroy();}catch(e){}NET.last='';if(off){S.host.net=false;NET.st='off';NET.msg='';}}
 function pubEnt(e){const o={};for(const k of ['b','n','s','h','e','p','st','t','l','f','w','r','i','ev','av'])if(e[k]!==undefined)o[k]=e[k];return o;}
-function netBase(){const H=S.host;return {t:'st',name:H.name,kw:H.kw,open:!H.tour,entries:H.entries.map(pubEnt),tour:H.tour};}
+function netBase(){const H=S.host;return {t:'st',name:H.name,kw:H.kw,open:!H.tour,entries:H.entries.map(pubEnt),tour:H.tour,pts:ptsOf(H)};}
 function sendSt(x,base){const me=x.pid&&S.host.entries.find(e=>e.pid===x.pid);try{x.c.send(Object.assign({},base,{mine:me?me.i:null}));}catch(e){}}
 function netSync(){if(!NET.peer||!NET.conns.size)return;const base=netBase(),js=JSON.stringify(base);if(js===NET.last)return;NET.last=js;for(const x of NET.conns.values())if(x.pid)sendSt(x,base);}
 function netSend(m){for(const x of NET.conns.values())if(x.pid)try{x.c.send(m);}catch(e){}}
@@ -2519,7 +2551,7 @@ function vJoin(){
   }else{
    const curM=nx?L.getMatch(T,nx):null;
    if(curM){const a=ent(curM.a),b=ent(curM.b);if(a&&b)body+=`<section class="card"><p class="sub">つぎの試合・${L.roundName(T,nx.r)}</p>${vsHTML(a,b)}<p class="hint" style="text-align:center">主催者が試合を始めると、この画面で観戦できます。</p></section>`;}
-   else body+=champ(T,true);
+   else body+=champ(T,true,D.pts&&typeof D.pts==='object'?D.pts:{});
    body+=`<div class="rounds">${roundsHTML(T,curM)}</div>`;
   }
  }catch(e){body+='<p class="empty">組み合わせ表を表示できませんでした。</p>';}
@@ -2553,7 +2585,9 @@ const A={
  jdrop:()=>{if(!jsend({t:'leave',pid:myPid()})){toast('いまは主催者とつながっていません');return;}W.busy=true;render();},
  netopen:()=>hostOpen(),
  netclose:()=>{hostKill(true);render();},
- addmine:()=>{const H=S.host,m=boxM($('#hbox')?.value);if(!m)return;const o=L.fromCode(L.toCode(m));if(H.entries.some(e=>e.i===o.i||e.code===o.code)){S.hmsg=o.n+'はもう登録されています';render();return;}H.entries.push(o);H.tour=null;S.hmsg=o.n+'を登録しました';render();},
+ ptreset:()=>{S.host.pts=Object.assign({},PT_DEF);render();netSync();},
+ ptzero:()=>{S.host.pts=Object.fromEntries(PT_ROWS.map(k=>[k,0]));render();netSync();},
+ addmine:()=>{const H=S.host,m=boxM($('#hbox')?.value);if(!m)return;const o=L.fromCode(L.toCode(m));o.own=1;if(cloudOn()){o.b=ACC.name;if(ACC.avatar)o.av=ACC.avatar;}if(H.entries.some(e=>e.i===o.i||e.code===o.code)){S.hmsg=o.n+'はもう登録されています';render();return;}H.entries.push(o);H.tour=null;S.hmsg=o.n+'を登録しました';render();},
  boxcode:b=>{S.sel=b.dataset.v;go('finish');},
  rename:b=>{if(!boxM(b.dataset.v))return;S.queue.unshift({k:'rename',id:b.dataset.v});renderModal();const i=$('#rn');if(i){i.focus();i.select();}},
  renameOk:b=>{const m=boxM(b.dataset.v);if(!m)return;
@@ -2636,12 +2670,15 @@ function summonLuna(e){
  if(L.lunaWord($('#fw').value)&&$('#fb').value.trim()&&$('#fk').value.trim())form.requestSubmit();
 }
 document.addEventListener('compositionend',summonLuna);
+let ptRedraw=0;
+document.addEventListener('change',e=>{if(!e.target.classList?.contains('ptin')||S.view!=='tour')return;clearTimeout(ptRedraw);ptRedraw=setTimeout(()=>{if(S.view!=='tour')return;const y=window.scrollY;render();window.scrollTo(0,y);},0);});
 document.addEventListener('input',e=>{
  const id=e.target.id,v=e.target.value;
  if(id==='fb'||id==='fk'||id==='fw'){S.form[{fb:'b',fk:'kw',fw:'w'}[id]]=v;save();if(id==='fw')summonLuna(e);}
  else if(id==='hn'||id==='hk'){S.host[id==='hn'?'name':'kw']=v;if(S.host.guide==null){const g=$('#hg');if(g)g.value=guideText();}save();netSync();}
  else if(id==='jr'){const n=normRoom(v);if(n!==v)e.target.value=n;}
  else if(id==='hg'){S.host.guide=v;save();}
+ else if(e.target.classList&&e.target.classList.contains('ptin')){const k=e.target.dataset.pt;if(!PT_ROWS.includes(k))return;const n=Math.max(0,Math.min(999,Math.floor(Number(v)||0)));S.host.pts=Object.assign(ptsOf(S.host),{[k]:n});save();netSync();}
 });
 document.addEventListener('keydown',e=>{if(document.querySelector('#ranchBook[open]'))return;if(e.key==='Enter'&&e.target.id==='rn'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('[data-a="renameOk"]')?.click();return;}if(e.key==='Enter'&&e.target.id==='jr'){e.preventDefault();joinRoom(e.target.value);return;}if(e.key==='Escape'){if(BT){bclose();return;}const q=S.queue[0];if(S.view==='status'&&!q){go('ranch');return;}if(S.view==='ranch'&&!q&&ranchPick!=null){ranchPick=null;drawRanchDock(true);return;}if(S.view==='ranch'&&!q&&ranchSection!=='main'){ranchSection='main';ranchTab=0;ranchPick=null;drawRanchDock(true);return;}if(q&&(q.k==='trainpick'||q.k==='exppick'||q.k==='confirm'||q.k==='species'||q.k==='book'||q.k==='tree')){S.queue.shift();render();}}});
 
